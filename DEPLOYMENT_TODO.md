@@ -233,3 +233,16 @@ must run in CI. No deployed containers or databases were changed.
 - [x] Align the compiled Caddy binary, runtime base, deployment image tags, Compose overlays and release checks on 2.11.9; use Go 1.27.4.
 - [x] Preserve the x/net v0.62.0 and go-jose security overrides.
 - [ ] Validate the rebuilt images and full CI suite, then deploy to staging.
+
+## Automatic security releases (2026-11-29)
+
+- [x] Prepare a disabled-by-default workflow for individual high/critical npm security patch/minor PRs into main, with signed Dependabot metadata verification, a manifest allowlist, strict source-bound required checks and exact-head merging.
+- [x] Add failure/race coverage and a separate reviewed dev sync PR after bot merges; give the weekly audit a unique check name.
+- [ ] Complete GitHub App installation, Actions variable/secret setup and main/dev required status checks using `deploy/security/automatic-updates.md`.
+- [x] Verify saved main/dev rules require all nine strict source-bound GitHub Actions checks; add a read-only App credential/configuration preflight for the owner-requested test.
+- [ ] Run the preflight against the saved App credentials and record its result.
+- [ ] Review and merge the automation into main, enable it, and observe an eligible security PR through production health and dev sync.
+
+No repository settings, credentials, protected branches or production services
+were changed while preparing the automation. The existing main deployment path
+is reused; container remediation and major updates still require review.
