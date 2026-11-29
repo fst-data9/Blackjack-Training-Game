@@ -234,15 +234,60 @@ must run in CI. No deployed containers or databases were changed.
 - [x] Preserve the x/net v0.62.0 and go-jose security overrides.
 - [ ] Validate the rebuilt images and full CI suite, then deploy to staging.
 
+## Casino Games and Baccarat trainer (2026-11-29)
+
+- [x] Extend the navigation and add matching Strategies, Card counting and Casino Games icons.
+- [x] Add eight-deck commission Baccarat, correct third-card rules, practice bets and payouts independent of blackjack tracking.
+- [x] Add prediction coaching, accuracy/streaks, focused exception drills, outcome history, chip controls and accessible mouse/touch/keyboard card peeling.
+- [x] Add server-rendered rules/metadata, explicit asset routes, Docker copies and sitemap integration; preserve /other-games as a redirect.
+- [x] Complete visual review and all 246 desktop/mobile browser regressions, including 36 Baccarat checks; seven engine checks, backend checks, security checks and the 1,000-round blackjack simulation passed.
+- [ ] Review and deploy through the authorized staging release process.
+
+The feature is prepared in an isolated checkout based on current dev. Rules
+reference: MGM Resorts’ Guide to Baccarat. No database schema changes.
+
+### Baccarat deciding-card reveals (2026-11-29)
+
+The four opening cards now reveal automatically. With peeling enabled, only
+Player and Banker third-card draws wait for a manual reveal. Naturals and
+two-card standing finishes require no card peeling. Draw-rule coaching is
+preserved. The pause uses visible deal position, never hidden card values or
+the predealt winner. All 42 desktop/mobile Baccarat checks and script syntax
+checks passed. Prepared for review; no deployment performed.
+
+### Normal casino table flow and results tracker (2026-11-29)
+
+- [x] Move betting, chips, stake and Deal a hand onto the felt; arrange the board with a dealer end, chip rack, curved betting lanes and seat positions using the supplied Hard Rock reference.
+- [x] Use fast automatic dealing with brief flip animations and passive explanations; remove Draw/Stand quizzes and prediction statistics.
+- [x] Default squeezing off. When enabled, pause only the backed Player/Banker hand’s third card; opposing hands and Tie bets reveal automatically. Keep squeeze controls and animation on the table.
+- [x] Add sidebar Big Road and Bead Plate trackers with streaks, ties, pairs, naturals and session totals, using the supplied scoreboard reference.
+- [x] Pass all 264 desktop/mobile browser checks, 12 drawing/scoreboard checks, backend checks and whitespace checks. Review desktop/tablet/phone screenshots and verify controls stay within the table at 1440, 900, 390 and 320 pixels.
+- [x] Merge PR #93 and verify its staging deployment, as authorized (CI/deploy run 46254078248; live desktop/mobile hands and HTTPS health passed).
+
 ## Automatic security releases (2026-11-29)
 
 - [x] Prepare a disabled-by-default workflow for individual high/critical npm security patch/minor PRs into main, with signed Dependabot metadata verification, a manifest allowlist, strict source-bound required checks and exact-head merging.
 - [x] Add failure/race coverage and a separate reviewed dev sync PR after bot merges; give the weekly audit a unique check name.
-- [ ] Complete GitHub App installation, Actions variable/secret setup and main/dev required status checks using `deploy/security/automatic-updates.md`.
+- [x] Complete GitHub App installation, Actions variable/secret setup and main/dev required status checks using `deploy/security/automatic-updates.md`.
 - [x] Verify saved main/dev rules require all nine strict source-bound GitHub Actions checks; add a read-only App credential/configuration preflight for the owner-requested test.
-- [ ] Run the preflight against the saved App credentials and record its result.
-- [ ] Review and merge the automation into main, enable it, and observe an eligible security PR through production health and dev sync.
+- [x] Run the preflight against the saved App credentials: run 46257324526 attempt 3 passed with the enable variable true, App permissions/scope, alert access, both branch rules and all 29 safeguards verified.
+- [x] Merge PR #94 into main and enable automation. Production CI/deploy run 46257796796 passed; live HTTPS health returned 200/ok.
+- [ ] Sync the approved main security configuration into dev so its weekly audit reports the newly required unique check name.
+- [ ] Observe the first eligible security PR through automatic merging, production health and its reviewed dev sync.
 
 No repository settings, credentials, protected branches or production services
 were changed while preparing the automation. The existing main deployment path
 is reused; container remediation and major updates still require review.
+
+## Baccarat table pace, squeeze and chip interaction (2026-11-29)
+
+- [x] Research table flow with parallel reviews of approved Crown rules, MGM/OLG squeeze handling and BetMGM betting controls; retain fixed automatic draws and backed-third-card-only practice squeezing.
+- [x] Add betting-open, no-more-bets, deal/draw/squeeze and settlement phases. Default cards to 850 ms spacing with optional Relaxed/Quick pace, and decrement the displayed shoe count only when a card is dealt.
+- [x] Default squeezing on, make the waiting draw prompt visible and focused in the table, retain mouse/touch/keyboard reveal and skip options, and explain natural/standing hands with no eligible squeeze.
+- [x] Start with empty betting spots; support independent Player/Banker/Tie wagers, mouse/touch chip dragging, selected-chip placement, per-spot double-click/tap, double-all, Clear, Undo and Repeat. Validate aggregate bankroll and settle every spot independently.
+- [x] Verify 22 engine/scoreboard/wager checks, backend checks and four desktop/tablet/phone visual sizes; add browser regressions for pace, peels, multi-side settlement, chip cancellation, gestures and table phases.
+- [ ] Complete full desktop/mobile browser and PR CI/security checks, then deploy to dev for review as authorized and verify the live table.
+
+This feature does not write Baccarat hands or wagers to accounts/database state.
+The existing game rules and commission payouts are preserved; squeezing is the
+practice table's interaction setting rather than a universal mini-baccarat rule.

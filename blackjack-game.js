@@ -6,7 +6,7 @@ const DEALER_HITS_SOFT_17 = false;
 const bankrollAmtEl = document.getElementById("bankrollAmt");
 const betInputEl = document.getElementById("betInput");
 let sessionId = crypto.randomUUID();
-window.BLACKJACK_SESSION_ID = sessionId;
+let blackjackSessionStarted = false;
 window.API_BASE = window.API_BASE || window.location.origin;
 
 function createDeck() {
@@ -366,6 +366,7 @@ function sessionStatsPayload() {
 }
 
 function syncSessionStats() {
+    if (!blackjackSessionStarted) return statsSyncPromise;
     const body = JSON.stringify({ sessionId, stats: sessionStatsPayload() });
     statsSyncPromise = statsSyncPromise.catch(() => {}).then(async () => {
         const API_BASE = window.API_BASE || "http://localhost:3001";
@@ -383,6 +384,7 @@ function syncSessionStats() {
 }
 
 function queueSessionStatsSync() {
+    if (!blackjackSessionStarted) return;
     clearTimeout(statsSyncTimer);
     statsSyncTimer = setTimeout(syncSessionStats, 180);
 }
@@ -1702,6 +1704,8 @@ updateStatsUI();
 
 // starting a session
 async function startSession() {
+  blackjackSessionStarted = true;
+  window.BLACKJACK_SESSION_ID = sessionId;
   try {
     const API_BASE = window.API_BASE || "http://localhost:3001";
 
@@ -1717,12 +1721,15 @@ async function startSession() {
   }
 }
 
-startSession();
+// A direct visit to baccarat must not create a blackjack tracking session.
+if (location.pathname?.split("/")[1] !== "casino-games") startSession();
+window.addEventListener?.("publicpagechange", () => {
+  if (!blackjackSessionStarted && !document.getElementById("gamePage").hidden) startSession();
+});
 window.startFreshBlackjackSession = function () {
   sessionId = crypto.randomUUID();
-  window.BLACKJACK_SESSION_ID = sessionId;
   clearSessionStats();
-  return startSession();
+  if (blackjackSessionStarted) return startSession();
 };
 window.isBlackjackRoundActive = () => inRound;
 window.addEventListener?.("blackjack-auth-change", (event) => {

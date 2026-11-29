@@ -775,12 +775,16 @@ app.use("/api", (req, res) => {
 // Serve the small frontend from the API origin so HttpOnly login cookies work
 // locally in the same way they will on the deployed website.
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+app.get("/other-games", (req, res) => res.redirect(301, "/casino-games"));
 registerSeoRoutes(app, frontendRoot);
 app.get("/", (req, res) => res.locals.adSenseNonce
   ? res.type("html").send(withScriptNonce(readFileSync(path.join(frontendRoot, "index.html"), "utf8"), res.locals.adSenseNonce))
   : res.sendFile(path.join(frontendRoot, "index.html")));
 for (const asset of ["simulation.js", "simulation.css", "chart-exports.js", "counting.js", "counting.css"]) app.get(`/${asset}`, (req, res) => res.sendFile(path.join(frontendRoot, asset)));
 app.get("/blackjack-game.js", (req, res) => res.sendFile(path.join(frontendRoot, "blackjack-game.js")));
+for (const asset of ["baccarat-game.js", "baccarat-engine.js", "baccarat-scoreboard.js", "baccarat-bets.js", "baccarat.css"]) {
+  app.get(`/${asset}`, (req, res) => res.sendFile(path.join(frontendRoot, asset)));
+}
 app.get("/auth.js", (req, res) => res.sendFile(path.join(frontendRoot, "auth.js")));
 app.get("/site-nav.js", (req, res) => res.sendFile(path.join(frontendRoot, "site-nav.js")));
 app.get("/strategy-catalog.cjs", (req, res) => res.type("application/javascript").sendFile(path.join(frontendRoot, "strategy-catalog.cjs")));
