@@ -13,7 +13,7 @@
     "test:learning": "node --test tests/learning-content.test.js",
     "test:ads": "node --test tests/ad-placements.test.js",
     "test:consent": "node --test tests/consent.test.js",
-    "test:baccarat": "node --test tests/baccarat.test.js tests/baccarat-scoreboard.test.js",
+    "test:baccarat": "node --test tests/baccarat.test.js tests/baccarat-scoreboard.test.js tests/baccarat-bets.test.js",
     "test:browser": "npm run test:learning && npm run test:ads && npm run test:consent && npm run test:baccarat && playwright test"
   },
   "devDependencies": {

@@ -278,3 +278,16 @@ checks passed. Prepared for review; no deployment performed.
 No repository settings, credentials, protected branches or production services
 were changed while preparing the automation. The existing main deployment path
 is reused; container remediation and major updates still require review.
+
+## Baccarat table pace, squeeze and chip interaction (2026-11-29)
+
+- [x] Research table flow with parallel reviews of approved Crown rules, MGM/OLG squeeze handling and BetMGM betting controls; retain fixed automatic draws and backed-third-card-only practice squeezing.
+- [x] Add betting-open, no-more-bets, deal/draw/squeeze and settlement phases. Default cards to 850 ms spacing with optional Relaxed/Quick pace, and decrement the displayed shoe count only when a card is dealt.
+- [x] Default squeezing on, make the waiting draw prompt visible and focused in the table, retain mouse/touch/keyboard reveal and skip options, and explain natural/standing hands with no eligible squeeze.
+- [x] Start with empty betting spots; support independent Player/Banker/Tie wagers, mouse/touch chip dragging, selected-chip placement, per-spot double-click/tap, double-all, Clear, Undo and Repeat. Validate aggregate bankroll and settle every spot independently.
+- [x] Verify 22 engine/scoreboard/wager checks, backend checks and four desktop/tablet/phone visual sizes; add browser regressions for pace, peels, multi-side settlement, chip cancellation, gestures and table phases.
+- [ ] Complete full desktop/mobile browser and PR CI/security checks, then deploy to dev for review as authorized and verify the live table.
+
+This feature does not write Baccarat hands or wagers to accounts/database state.
+The existing game rules and commission payouts are preserved; squeezing is the
+practice table's interaction setting rather than a universal mini-baccarat rule.

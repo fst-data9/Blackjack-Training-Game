@@ -35,27 +35,39 @@ used as research references. No external scripts or accounts are needed.
 **Casino Games** opens an eight-deck commission baccarat table. Bet on
 Player, Banker or Tie with practice chips; Player wins pay 1:1, Banker wins pay
 0.95:1 after commission, and Tie wins pay 8:1. Player and Banker bets push on ties.
-The game follows its fixed drawing rules automatically, with fast dealing and
-card-flip animations. Table notes and the completed-hand explanation describe
+The game follows fixed drawing rules automatically, with a visible betting-open,
+no-more-bets, dealing, draw/squeeze and settlement sequence. Table pace spaces
+cards 850 ms apart; Relaxed and Quick are optional. Table notes and the completed-hand explanation describe
 why each hand drew or stood; there are no Draw/Stand quizzes or prompts.
 Focus drills repeat naturals, Player standing and the Banker 3/4/5/6 exceptions
 as labelled independent examples rather than cards from the random shoe.
 
-Squeezing is optional and off by default. It pauses only the third card of the
-hand you bet on. The other hand and all opening cards reveal automatically;
-Tie bets reveal both hands automatically. Bottom/right-edge mouse and touch
+Squeezing is optional and on by default. It pauses only third cards of the
+Player/Banker hands you backed. Unbacked hands and all opening cards reveal automatically;
+Tie-only bets reveal both hands automatically. A visible in-table prompt waits
+without a timer, and explains naturals/standing hands when there is no draw to
+squeeze. Bottom/right-edge mouse and touch
 drags, a keyboard slider and skip buttons work within the playing surface.
 Reveal timing never uses hidden card values or the predealt winner.
 
 The board uses a casino-style dealer end, chip rack, curved Tie/Banker/Player
-betting lanes and seat positions. Bet spots, stake, chip buttons and Deal a hand
-sit directly on the table. Big Road and Bead Plate track completed results in
+betting lanes and seat positions. Betting starts with empty spots. Select a chip
+and tap a spot, or drag chips onto Player, Banker or Tie to add wagers without
+erasing another spot. Double-click/tap doubles that spot's placed wager; Double
+all, Undo, Clear and Repeat last bets operate only while betting is open. The
+custom stake field and Set selected bet button provide a keyboard alternative.
+Total/available chips reflect all spots; every wager settles independently and
+chips clear before the next betting window. Big Road and Bead Plate track completed results in
 the sidebar, including ties, pairs, naturals and totals. Big Road stacks
 streaks and handles six-row dragon tails; the displayed window scrolls while
 session counts retain all outcomes. History records results, not predictions.
 Visual references: [Hard Rock’s table](https://casino.hardrock.com/sacramento/blog/2023/02/history-of-baccarat)
 and [Baccarat scoreboards](https://medium.com/@taaniel.sylla/baccarat-scoreboards-d994a22989d9).
 Rules were checked against [MGM’s guide](https://www.mgmresorts.com/en/gamesense/guide-to-baccarat.html).
+Table sequence follows [Crown's approved Baccarat rules](https://www.crownmelbourne.com.au/getsydmedia/6acbe378-a4c6-414e-9074-ab8e09d4f2aa/crown-melbourne-gaming-baccarat-rules.pdf?ext=.pdf),
+with betting controls informed by [BetMGM Live Baccarat](https://help.betmgm.co.uk/hc/en-gb/articles/12186035197586-Live-Baccarat).
+Third-card-only squeezing is this practice table's chosen interaction; casino
+squeeze handling varies by table, and strict mini-baccarat may prohibit touching cards.
 
 Baccarat uses only page memory: no database hands, sessions, statistics or
 browser storage. Reloading resets its bankroll. Opening `/casino-games` directly
