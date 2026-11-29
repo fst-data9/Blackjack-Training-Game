@@ -30,6 +30,32 @@ The pages distinguish trainer rules from casino variations and link to the
 [strategy calculator](https://wizardofodds.com/games/blackjack/strategy/calculator/)
 used as research references. No external scripts or accounts are needed.
 
+## Casino Games: Baccarat
+
+**Casino Games** opens an eight-deck commission baccarat table. Bet on
+Player, Banker or Tie with practice chips; Player wins pay 1:1, Banker wins pay
+0.95:1 after commission, and Tie wins pay 8:1. Player and Banker bets push on ties.
+Learning mode pauses for Draw/Stand predictions and explains the fixed rule,
+including after a mistake. Accuracy, streaks and recent outcomes stay in page
+memory. Focus drills repeat naturals, Player standing and the Banker 3/4/5/6
+exceptions; these are independent examples, clearly distinguished from random
+hands dealt from the shoe. The Banker reference table highlights the applied rule.
+
+Card peeling supports bottom and right edges with a shaded curl, mouse/touch
+dragging, keyboard slider and reveal buttons. Automatic table mode applies the
+rules without quizzes. Chip buttons set the bet; outcomes and commission are
+settled once per hand. Peeling and history do not change or predict the odds.
+Rules were checked against [MGM’s guide](https://www.mgmresorts.com/en/gamesense/guide-to-baccarat.html)
+on 29 November 2026.
+
+Baccarat uses only page memory: no database hands, sessions, statistics or
+browser storage. Reloading resets its bankroll. Opening `/casino-games` directly
+does not start a blackjack session; visiting blackjack afterwards starts its
+normal session. Existing blackjack rounds remain intact when changing tabs.
+
+Run `npm run test:baccarat` for the drawing and payout checks, and
+`npx playwright test tests/browser/baccarat.spec.js` for desktop/mobile gameplay.
+
 ## Goals
 
 - [ ] Practice PostgreSQL SQL syntax and features

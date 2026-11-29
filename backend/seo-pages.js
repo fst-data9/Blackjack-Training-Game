@@ -22,6 +22,7 @@ const pages = {
   glossary: ["Blackjack Glossary | Card & Strategy Terms Explained", "Understand blackjack terms including soft and hard hands, bust, push, insurance, splitting and late surrender with our free blackjack glossary.", "Blackjack glossary", "Explore the language of blackjack, from soft hands and pairs to insurance and late surrender."],
   charts: ["Blackjack Basic Strategy Charts | Free Interactive Guide", "Explore interactive blackjack basic strategy charts for hard hands, soft hands and pairs, with dealer stands on soft 17 and late surrender.", "Blackjack basic strategy charts", "Explore opening-hand recommendations for hard hands, soft hands and pairs. These charts use the trainer’s fixed rules; optimal strategy depends on the table rules."],
   privacy: ["Privacy Policy | Blackjack Trainer", "How Blackjack Trainer handles account data, practice statistics, Cloudflare Web Analytics and Google advertising cookies.", "Privacy policy"],
+  "casino-games": ["Baccarat Practice & Drawing Rules | Casino Games", "Learn baccarat with free practice chips, optional card squeezing and explanations of Player and Banker third-card rules. No saved hands or session tracking.", "Casino Games"],
 };
 
 export function renderLinkedText(text, state) {
@@ -32,8 +33,8 @@ export function renderLinkedText(text, state) {
 
 export function renderBreadcrumbs(page) {
   const strategy = catalog.entries.find(entry => page === `strategies/${entry.id}`);
-  const crumbs = page === "privacy"
-    ? [{ title: "Home", href: "/" }, { title: "Privacy policy", href: "/privacy" }]
+  const crumbs = ["privacy", "casino-games"].includes(page)
+    ? [{ title: "Home", href: "/" }, { title: pages[page][2], href: `/${page}` }]
     : ["simulation", "counting"].includes(page)
       ? [{ title: "Home", href: "/" }, { title: page === "counting" ? "Card counting" : "Simulation", href: `/${page}` }]
       : page === "strategies" || strategy
@@ -73,6 +74,7 @@ export function renderSeoPage(template, page) {
     .replace(`data-placeholder-page="${section}"`, `data-placeholder-page="${section}" aria-current="page"`);
   const breadcrumbs = renderBreadcrumbs(page);
   const withBreadcrumbData = html => html.replace("</head>", `<script id="breadcrumbData" type="application/ld+json">${breadcrumbs.json}</script></head>`);
+  if (page === "casino-games") return withBreadcrumbData(shell.replace('<h1 id="casino-gamesHeading"', `${breadcrumbs.markup}<h1 id="casino-gamesHeading"`));
   if (page === "privacy") return withBreadcrumbData(shell.replace('<h1 id="privacyHeading"', `${breadcrumbs.markup}<h1 id="privacyHeading"`));
   if (section === "strategies") {
     return withBreadcrumbData(shell

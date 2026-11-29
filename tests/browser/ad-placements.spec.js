@@ -190,11 +190,11 @@ test('a script finishing during a hand defers the game unit; filling reserved sl
     await page.locator('.account-nav a[href="/"]').click();
     await expect.poll(async () => (await requested(page)).length).toBe(3);
     await dealAdTestHand(page);
-    const controlsBefore = await page.locator('.action-controls').boundingBox();
+    const controlsBefore = await page.locator('#gamePage .action-controls').boundingBox();
     const statsBefore = await page.locator('.chart-stats').boundingBox();
     const adBefore = await placement(page, 'game-below-stats').boundingBox();
     await page.evaluate(() => window.adStub.fill(document.querySelector('#gamePage ins')));
-    expect(await page.locator('.action-controls').boundingBox()).toEqual(controlsBefore);
+    expect(await page.locator('#gamePage .action-controls').boundingBox()).toEqual(controlsBefore);
     expect(await page.locator('.chart-stats').boundingBox()).toEqual(statsBefore);
     expect(await placement(page, 'game-below-stats').boundingBox()).toEqual(adBefore);
     expect(before.width).toBeGreaterThan(0);
