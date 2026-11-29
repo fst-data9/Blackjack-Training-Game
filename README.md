@@ -35,23 +35,27 @@ used as research references. No external scripts or accounts are needed.
 **Casino Games** opens an eight-deck commission baccarat table. Bet on
 Player, Banker or Tie with practice chips; Player wins pay 1:1, Banker wins pay
 0.95:1 after commission, and Tie wins pay 8:1. Player and Banker bets push on ties.
-Learning mode pauses for Draw/Stand predictions and explains the fixed rule,
-including after a mistake. Accuracy, streaks and recent outcomes stay in page
-memory. Focus drills repeat naturals, Player standing and the Banker 3/4/5/6
-exceptions; these are independent examples, clearly distinguished from random
-hands dealt from the shoe. The Banker reference table highlights the applied rule.
+The game follows its fixed drawing rules automatically, with fast dealing and
+card-flip animations. Table notes and the completed-hand explanation describe
+why each hand drew or stood; there are no Draw/Stand quizzes or prompts.
+Focus drills repeat naturals, Player standing and the Banker 3/4/5/6 exceptions
+as labelled independent examples rather than cards from the random shoe.
 
-The four opening cards reveal automatically. Only Player’s and Banker’s
-third-card draws pause for peeling; naturals and other two-card finishes need
-no manual card reveals. Reveal timing depends on the visible deal position, never
-on the predealt winner or hidden card values.
+Squeezing is optional and off by default. It pauses only the third card of the
+hand you bet on. The other hand and all opening cards reveal automatically;
+Tie bets reveal both hands automatically. Bottom/right-edge mouse and touch
+drags, a keyboard slider and skip buttons work within the playing surface.
+Reveal timing never uses hidden card values or the predealt winner.
 
-Card peeling supports bottom and right edges with a shaded curl, mouse/touch
-dragging, keyboard slider and reveal buttons. Automatic table mode applies the
-rules without quizzes. Chip buttons set the bet; outcomes and commission are
-settled once per hand. Peeling and history do not change or predict the odds.
-Rules were checked against [MGM’s guide](https://www.mgmresorts.com/en/gamesense/guide-to-baccarat.html)
-on 29 November 2026.
+The board uses a casino-style dealer end, chip rack, curved Tie/Banker/Player
+betting lanes and seat positions. Bet spots, stake, chip buttons and Deal a hand
+sit directly on the table. Big Road and Bead Plate track completed results in
+the sidebar, including ties, pairs, naturals and totals. Big Road stacks
+streaks and handles six-row dragon tails; the displayed window scrolls while
+session counts retain all outcomes. History records results, not predictions.
+Visual references: [Hard Rock’s table](https://casino.hardrock.com/sacramento/blog/2023/02/history-of-baccarat)
+and [Baccarat scoreboards](https://medium.com/@taaniel.sylla/baccarat-scoreboards-d994a22989d9).
+Rules were checked against [MGM’s guide](https://www.mgmresorts.com/en/gamesense/guide-to-baccarat.html).
 
 Baccarat uses only page memory: no database hands, sessions, statistics or
 browser storage. Reloading resets its bankroll. Opening `/casino-games` directly

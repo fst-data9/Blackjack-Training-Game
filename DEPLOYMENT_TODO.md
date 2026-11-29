@@ -254,3 +254,12 @@ two-card standing finishes require no card peeling. Draw-rule coaching is
 preserved. The pause uses visible deal position, never hidden card values or
 the predealt winner. All 42 desktop/mobile Baccarat checks and script syntax
 checks passed. Prepared for review; no deployment performed.
+
+### Normal casino table flow and results tracker (2026-11-29)
+
+- [x] Move betting, chips, stake and Deal a hand onto the felt; arrange the board with a dealer end, chip rack, curved betting lanes and seat positions using the supplied Hard Rock reference.
+- [x] Use fast automatic dealing with brief flip animations and passive explanations; remove Draw/Stand quizzes and prediction statistics.
+- [x] Default squeezing off. When enabled, pause only the backed Player/Banker hand’s third card; opposing hands and Tie bets reveal automatically. Keep squeeze controls and animation on the table.
+- [x] Add sidebar Big Road and Bead Plate trackers with streaks, ties, pairs, naturals and session totals, using the supplied scoreboard reference.
+- [x] Pass all 264 desktop/mobile browser checks, 12 drawing/scoreboard checks, backend checks and whitespace checks. Review desktop/tablet/phone screenshots and verify controls stay within the table at 1440, 900, 390 and 320 pixels.
+- [ ] Merge PR #93 and verify its staging deployment, as authorized.

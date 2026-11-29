@@ -782,7 +782,7 @@ app.get("/", (req, res) => res.locals.adSenseNonce
   : res.sendFile(path.join(frontendRoot, "index.html")));
 for (const asset of ["simulation.js", "simulation.css", "chart-exports.js", "counting.js", "counting.css"]) app.get(`/${asset}`, (req, res) => res.sendFile(path.join(frontendRoot, asset)));
 app.get("/blackjack-game.js", (req, res) => res.sendFile(path.join(frontendRoot, "blackjack-game.js")));
-for (const asset of ["baccarat-game.js", "baccarat-engine.js", "baccarat.css"]) {
+for (const asset of ["baccarat-game.js", "baccarat-engine.js", "baccarat-scoreboard.js", "baccarat.css"]) {
   app.get(`/${asset}`, (req, res) => res.sendFile(path.join(frontendRoot, asset)));
 }
 app.get("/auth.js", (req, res) => res.sendFile(path.join(frontendRoot, "auth.js")));

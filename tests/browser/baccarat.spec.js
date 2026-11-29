@@ -20,7 +20,6 @@ test.beforeEach(async ({ page }) => {
     await page.goto("/casino-games");
     await expect(page.locator("#baccaratDeal")).toBeVisible();
     await page.waitForFunction(() => !!window.__BACCARAT_TEST__);
-    await page.locator("#baccaratMode").selectOption("auto");
     await page.locator("#baccaratSqueeze").uncheck();
 });
 
@@ -30,7 +29,6 @@ test.afterEach(async ({ page }) => {
 });
 
 async function rig(page, ranks) {
-    await page.locator("#baccaratMode").selectOption("auto");
     await page.locator("#baccaratSqueeze").uncheck();
     await page.evaluate(ranks => window.__BACCARAT_TEST__.setShoe(ranks.map((rank, index) => ({ rank, suit: ["S", "H", "D", "C"][index % 4] }))), ranks);
 }
@@ -152,34 +150,29 @@ test("only third-card draws pause for peeling on mouse and touch", async ({ page
     await page.locator("#baccaratPeel").focus();
     await page.keyboard.press("End");
     await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 8");
-    await expect(card).toHaveAttribute("aria-label", /Squeeze Banker card 3/);
-    await expect(page.locator("#baccaratBankerTotal")).toHaveText("Total: 2");
-    await page.locator("#baccaratRevealAll").click();
     await finish(page);
+    await expect(page.locator("#baccaratBankerTotal")).toHaveText("Total: 5");
+    await expect(page.locator("#baccaratBankerCards .dealt")).toHaveCount(3);
     await expect(page.locator("#baccaratStatus")).toContainText("Player wins");
     await expect(page.locator("#baccaratSqueeze")).toBeChecked();
 });
 
-test("keyboard reveal and navigation preserve a pending third-card draw and leave blackjack stats alone", async ({ page }) => {
+test("navigation preserves only the backed hand's pending draw and keyboard reveal completes play", async ({ page }) => {
     await rig(page, ["2", "2", "K", "Q", "6", "3"]);
     await page.locator("#baccaratSqueeze").check();
     await page.locator("#baccaratDeal").click();
-    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Squeeze Player card 3/);
-    await page.locator(".squeeze-card").focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 8");
+    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Player card 3/);
     await page.locator('.account-nav a[href="/learn"]').click();
     await expect(page.locator("#learnHeading")).toBeVisible();
     await page.locator('.account-nav a[href="/casino-games"]').click();
-    await expect(page.locator('.account-nav a[href="/casino-games"]')).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 8");
-    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Banker card 3/);
-    await page.locator("#baccaratReveal").click();
+    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Player card 3/);
+    await page.locator(".squeeze-card").focus();
+    await page.keyboard.press("Enter");
     await finish(page);
+    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 8");
+    await expect(page.locator("#baccaratBankerTotal")).toHaveText("Total: 5");
     expect(await page.locator("#statsHands").textContent()).toBe("0");
     expect(await page.evaluate(() => sessionStats.rounds)).toBe(0);
-    await page.goBack();
-    await expect(page.locator("#learnHeading")).toBeVisible();
 });
 
 test("entering blackjack from baccarat starts its usual session and preserves its active round", async ({ page }) => {
@@ -223,46 +216,28 @@ test("baccarat route serves rules and metadata even without JavaScript", async (
     }
 });
 
-test("learning mode scores predictions once and enforces the real draw rule after a mistake", async ({ page }) => {
+test("normal play explains fixed draws and stands without asking for decisions", async ({ page }) => {
     await rig(page, ["2", "3", "K", "Q", "8", "K"]);
-    await page.locator("#baccaratMode").selectOption("training");
     await page.locator("#baccaratDeal").click();
-    await expect(page.locator("#baccaratCoachHeading")).toHaveText("Player has 2.");
-    await expect(page.locator("#baccaratQuestion")).not.toContainText("must draw");
-    await expect(page.locator("#baccaratPlayerCards img")).toHaveCount(2);
-    await page.locator("#baccaratStand").click();
-    await expect(page.locator("#baccaratDecisionFeedback")).toContainText("Not quite");
-    await expect(page.locator("#baccaratDraw")).toBeDisabled();
-    await expect(page.locator("#baccaratCorrect")).toHaveText("0 / 1 correct");
-    await page.locator("#baccaratContinue").click();
-    await expect(page.locator("#baccaratPlayerCards img")).toHaveCount(3);
-    await expect(page.locator("#baccaratCoachHeading")).toHaveText("Banker has 3.");
-    await expect(page.locator("#baccaratQuestion")).toContainText("value 8");
-    await page.locator("#baccaratStand").click();
-    await expect(page.locator("#baccaratDecisionFeedback")).toContainText("Correct.");
-    await expect(page.locator("#baccaratCorrect")).toHaveText("1 / 2 correct");
-    await expect(page.locator("#baccaratAccuracy")).toHaveText("50%");
-    await page.locator("#baccaratContinue").click();
     await finish(page);
-    await expect(page.locator("#baccaratBankerCards img")).toHaveCount(2);
-    await expect(page.locator("#baccaratHandsPlayed")).toHaveText("1");
-    await expect(page.locator("#baccaratRoad li")).toHaveCount(1);
-    await expect(page.locator("#baccaratStreak")).toHaveText("1");
+    await expect(page.locator("#baccaratPlayerCards .dealt")).toHaveCount(3);
+    await expect(page.locator("#baccaratBankerCards .dealt")).toHaveCount(2);
+    await expect(page.locator("#baccaratCoachReason")).toContainText("Banker stands on 3");
+    await expect(page.locator("#baccaratCoachReason")).toContainText("third-card value is 8");
+    await expect(page.locator("#baccaratReasons")).toContainText("Player must draw on 0–5");
+    await expect(page.locator('#baccaratDraw, #baccaratStand, #baccaratContinue, #baccaratMode')).toHaveCount(0);
 });
 
-test("a natural requires both hands to stand and can be answered with the keyboard", async ({ page }) => {
+test("fast play is the default and natural hands finish with an explanation", async ({ page }) => {
+    await page.reload();
+    await page.waitForFunction(() => !!window.__BACCARAT_TEST__);
+    await expect(page.locator("#baccaratSqueeze")).not.toBeChecked();
     await rig(page, ["9", "7", "K", "Q", "2", "3"]);
-    await page.locator("#baccaratMode").selectOption("training");
     await page.locator("#baccaratDeal").click();
-    await expect(page.locator("#baccaratCoachHeading")).toContainText("natural");
-    await page.locator("#baccaratStand").focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator("#baccaratDecisionFeedback")).toContainText("Correct.");
-    await page.keyboard.press("Enter");
-    await finish(page);
-    await expect(page.locator("#baccaratAccuracy")).toHaveText("100%");
-    await expect(page.locator("#baccaratPlayerCards img")).toHaveCount(2);
-    await expect(page.locator("#baccaratBankerCards img")).toHaveCount(2);
+    await expect(page.locator("#baccaratDeal")).toBeEnabled({ timeout: 3000 });
+    await expect(page.locator("#baccaratCoachReason")).toContainText("neither hand draws");
+    await expect(page.locator("#baccaratPlayerWins")).toHaveText("1");
+    await expect(page.locator("#baccaratBankerWins")).toHaveText("0");
 });
 
 test("focused lessons show the selected Banker total without claiming a real shoe", async ({ page }) => {
@@ -290,6 +265,7 @@ test("extended navigation has consistent icons and stays within the viewport", a
 
 test("right-edge peeling curls inward and a cancelled drag can still be revealed", async ({ page }) => {
     await rig(page, ["7", "4", "K", "Q", "9", "2"]);
+    await page.getByRole("radio", { name: /Banker/ }).check();
     await page.locator("#baccaratSqueeze").check();
     await page.locator("#baccaratDeal").click();
     const card = page.locator('.squeeze-card');
@@ -358,4 +334,61 @@ test("Player's only third card is peeled while Banker stands", async ({ page }) 
     await finish(page);
     await expect(page.locator('#baccaratBankerCards .dealt')).toHaveCount(2);
     await expect(page.locator('#baccaratHandsPlayed')).toHaveText('1');
+});
+
+for (const bet of ['player', 'banker', 'tie']) {
+    test(`squeeze is restricted to the backed ${bet} hand and never pauses the opponent`, async ({ page }) => {
+        await rig(page, ['2', '2', 'K', 'Q', '6', '3']);
+        await page.locator(`input[name="baccaratBet"][value="${bet}"]`).check();
+        await page.locator('#baccaratSqueeze').check();
+        await page.evaluate(() => {
+            window.squeezeSides = [];
+            window.squeezeObserver = new MutationObserver(() => {
+                if (!document.getElementById('baccaratSqueezeControls').hidden) {
+                    const label = document.querySelector('.squeeze-card')?.getAttribute('aria-label');
+                    if (label) window.squeezeSides.push(label);
+                }
+            });
+            window.squeezeObserver.observe(document.getElementById('baccaratSqueezeControls'), { attributes: true, attributeFilter: ['hidden'] });
+        });
+        await page.locator('#baccaratDeal').click();
+        if (bet !== 'tie') {
+            await expect(page.locator('.squeeze-card')).toHaveAttribute('aria-label', new RegExp(`${bet === 'player' ? 'Player' : 'Banker'} card 3`));
+            if (bet === 'banker') await expect(page.locator('#baccaratPlayerTotal')).toHaveText('Total: 8');
+            await page.locator('#baccaratReveal').click();
+        }
+        await finish(page);
+        const paused = await page.evaluate(() => { window.squeezeObserver.disconnect(); return window.squeezeSides; });
+        if (bet === 'tie') expect(paused).toEqual([]);
+        else { expect(paused.length).toBeGreaterThan(0); expect(paused.every(label => label.includes(bet === 'player' ? 'Player card 3' : 'Banker card 3'))).toBe(true); }
+        await expect(page.locator('.baccarat-card.dealt')).toHaveCount(6);
+        await expect(page.locator('#baccaratHandsPlayed')).toHaveText('1');
+    });
+}
+
+for (const [bet, ranks] of [['player', ['7', '4', 'K', 'Q', '9', '2']], ['banker', ['2', '3', 'K', 'Q', '8', 'K']]]) {
+    test(`no squeeze when ${bet} stands and only the other hand draws`, async ({ page }) => {
+        await rig(page, ranks);
+        await page.locator(`input[name="baccaratBet"][value="${bet}"]`).check();
+        await page.locator('#baccaratSqueeze').check();
+        await page.locator('#baccaratDeal').click();
+        await finish(page);
+        await expect(page.locator('#baccaratSqueezeControls')).toBeHidden();
+        await expect(page.locator('.baccarat-card.dealt')).toHaveCount(5);
+    });
+}
+
+test('results tracker records bead order, streaks, ties and totals after completed hands', async ({ page }) => {
+    for (const ranks of [['9','7','K','Q','2','3'],['9','7','K','Q','2','3'],['9','9','K','Q','2','3'],['7','9','K','Q','2','3']]) {
+        await rig(page,ranks); await page.locator('#baccaratDeal').click(); await finish(page);
+    }
+    await expect(page.locator('#baccaratRoad li')).toHaveCount(4);
+    await expect(page.locator('#baccaratBigRoad li')).toHaveCount(3);
+    await expect(page.locator('#baccaratTrackerPlayer')).toHaveText('2');
+    await expect(page.locator('#baccaratTrackerBanker')).toHaveText('1');
+    await expect(page.locator('#baccaratTrackerTie')).toHaveText('1');
+    await expect(page.locator('#baccaratBigRoad li').nth(1)).toHaveAttribute('aria-label', /1 tie/);
+    await expect(page.locator('#baccaratRoad li').nth(2)).toHaveAttribute('data-winner','tie');
+    await expect(page.locator('#baccaratBigRoad li').nth(0).locator('.road-natural')).toHaveCount(1);
+    await expect(page.locator('#baccaratHistoryCount')).toHaveText('4 dealt');
 });

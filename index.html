@@ -1366,48 +1366,55 @@
             <nav class="casino-game-nav" aria-label="Casino games"><a href="/">♠ Blackjack</a><a href="#baccaratTable" aria-current="page"><span aria-hidden="true">♦</span> Baccarat <span class="game-new">NEW</span></a></nav>
             <section id="baccaratTable" aria-labelledby="baccaratHeading">
                 <header class="baccarat-intro"><div><span class="baccarat-eyebrow">PUNTO BANCO · 8 DECKS · 5% BANKER COMMISSION</span><h2 id="baccaratHeading">Learn the rhythm of Baccarat.</h2><p class="baccarat-lead">Peel the cards. Read the totals. Know when the next card must come.</p></div><a class="baccarat-rules-link" href="#baccaratRulesHeading">Drawing rules <span aria-hidden="true">↗</span></a></header>
-                <div class="baccarat-session-stats" aria-label="Training progress">
-                    <div><span>DRAW-RULE ACCURACY</span><strong id="baccaratAccuracy">—</strong><small id="baccaratCorrect">0 / 0 correct</small></div>
-                    <div><span>CURRENT STREAK</span><strong id="baccaratStreak">0</strong><small>correct predictions</small></div>
+                <div class="baccarat-session-stats" aria-label="Table session">
+                    <div><span>PLAYER WINS</span><strong id="baccaratPlayerWins">0</strong><small>hand outcomes</small></div>
+                    <div><span>BANKER WINS</span><strong id="baccaratBankerWins">0</strong><small>hand outcomes</small></div>
                     <div><span>HANDS PLAYED</span><strong id="baccaratHandsPlayed">0</strong><small>this visit</small></div>
                     <div><span>PRACTICE BANKROLL</span><strong id="baccaratBankroll">$1,000.00</strong><small>play chips only</small></div>
                 </div>
                 <div class="baccarat-settings">
-                    <label for="baccaratMode">Play mode<select id="baccaratMode"><option value="training">Learn the draw rules</option><option value="auto">Automatic table</option></select></label>
                     <label for="baccaratScenario">Practice focus<select id="baccaratScenario"><option value="random">Random hands</option><option value="natural">Natural 8 or 9</option><option value="player-stand">Player stands · Banker decides</option><option value="banker-3">Banker 3 · the 8 exception</option><option value="banker-4">Banker 4 · draws on 2–7</option><option value="banker-5">Banker 5 · draws on 4–7</option><option value="banker-6">Banker 6 · draws on 6 or 7</option></select></label>
-                    <label class="baccarat-squeeze-option"><input id="baccaratSqueeze" type="checkbox" checked><span>Peel deciding draws<small>Opening cards reveal automatically</small></span></label>
+                    <label class="baccarat-squeeze-option"><input id="baccaratSqueeze" type="checkbox"><span>Squeeze my draw<small>Optional · only the hand you bet on</small></span></label>
                 </div>
                 <div class="baccarat-play-layout">
                     <div class="baccarat-table-column">
                         <div class="baccarat-felt">
-                            <div class="baccarat-table-top"><span><i aria-hidden="true"></i> TRAINING TABLE 01</span><div class="baccarat-shoe" aria-hidden="true"><span></span><span></span><span></span></div><span id="baccaratShoeCount">416 cards · fresh shoe</span></div>
+                            <div class="baccarat-table-top"><span><i aria-hidden="true"></i> DEALER · TABLE 01</span><div class="baccarat-shoe" aria-hidden="true"><span></span><span></span><span></span></div><span id="baccaratShoeCount">416 cards · fresh shoe</span></div>
+                            <div class="baccarat-dealer-rack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                             <div class="baccarat-table-brand" aria-hidden="true"><span>♦</span> BACCARAT <small>PUNTO BANCO</small></div>
                             <div class="baccarat-hands">
-                                <section class="hand-panel baccarat-player" aria-labelledby="baccaratPlayerHeading"><div class="hand-header"><div><span class="baccarat-seat">01 / THE PLAYER</span><h3 id="baccaratPlayerHeading">Player</h3></div><span id="baccaratPlayerTotal">Total: —</span></div><div id="baccaratPlayerCards" class="baccarat-cards"><span class="baccarat-empty"><span aria-hidden="true">♠</span>Ready for the deal</span></div><span class="baccarat-seat-payout">PAYS 1 : 1</span></section>
-                                <section class="hand-panel baccarat-banker" aria-labelledby="baccaratBankerHeading"><div class="hand-header"><div><span class="baccarat-seat">02 / THE BANKER</span><h3 id="baccaratBankerHeading">Banker</h3></div><span id="baccaratBankerTotal">Total: —</span></div><div id="baccaratBankerCards" class="baccarat-cards"><span class="baccarat-empty"><span aria-hidden="true">♥</span>Ready for the deal</span></div><span class="baccarat-seat-payout">PAYS 0.95 : 1</span></section>
+                                <section class="hand-panel baccarat-player" aria-labelledby="baccaratPlayerHeading"><div class="hand-header"><div><span class="baccarat-seat">PLAYER HAND</span><h3 id="baccaratPlayerHeading">Player</h3></div><span id="baccaratPlayerTotal">Total: —</span></div><div id="baccaratPlayerCards" class="baccarat-cards"><span class="baccarat-empty"><span aria-hidden="true">♠</span>Ready for the deal</span></div><span class="baccarat-seat-payout">PAYS 1 : 1</span></section>
+                                <section class="hand-panel baccarat-banker" aria-labelledby="baccaratBankerHeading"><div class="hand-header"><div><span class="baccarat-seat">BANKER HAND</span><h3 id="baccaratBankerHeading">Banker</h3></div><span id="baccaratBankerTotal">Total: —</span></div><div id="baccaratBankerCards" class="baccarat-cards"><span class="baccarat-empty"><span aria-hidden="true">♥</span>Ready for the deal</span></div><span class="baccarat-seat-payout">PAYS 0.95 : 1</span></section>
                             </div>
-                            <div class="baccarat-table-footer"><span>PLAYER DRAWS ON 0–5 · STANDS ON 6–7</span><span>NATURAL 8 / 9 ENDS THE DEAL</span></div>
-                        </div>
-                        <div id="baccaratStatus" class="status" role="status" aria-live="polite" aria-atomic="true">Your seat is ready. Choose a practice bet and deal your first hand.</div>
                         <div id="baccaratSqueezeControls" class="baccarat-squeeze-controls" hidden>
-                            <div><span class="baccarat-eyebrow">TAKE YOUR TIME</span><p id="baccaratSqueezeHelp">Only third-card draws pause here. Drag up from the bottom or in from the right edge to peel. Keyboard: use the slider or reveal button.</p></div>
+                            <div><span class="baccarat-eyebrow">TAKE YOUR TIME</span><p id="baccaratSqueezeHelp">Only your bet’s third-card draw pauses here. The other hand reveals automatically. Drag up from the bottom or in from the right edge to peel. Keyboard: use the slider or reveal button.</p></div>
                             <label for="baccaratPeel">Card peel <input id="baccaratPeel" type="range" min="0" max="100" value="0" aria-describedby="baccaratSqueezeHelp"></label>
                             <div class="action-controls"><button id="baccaratReveal" type="button">Reveal card <span aria-hidden="true">↗</span></button><button id="baccaratRevealAll" type="button">Reveal remaining cards</button></div>
                         </div>
+                            <form id="baccaratBetForm" class="baccarat-controls">
+                                <fieldset id="baccaratBetChoices" class="baccarat-bets"><legend>Place your bet</legend><label><input type="radio" name="baccaratBet" value="tie"><span><strong>Tie</strong><small>8 : 1</small></span></label><label><input type="radio" name="baccaratBet" value="banker"><span><strong>Banker</strong><small>0.95 : 1</small></span></label><label><input type="radio" name="baccaratBet" value="player" checked><span><strong>Player</strong><small>1 : 1</small></span></label></fieldset>
+                                <div class="baccarat-seats" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+                                <div class="baccarat-wager"><label class="baccarat-amount-label" for="baccaratBetAmount">Practice bet <span>AUD</span></label><div class="baccarat-amount"><span>$</span><input id="baccaratBetAmount" type="number" min="1" max="1000" step="1" value="25" required></div></div>
+                                <div class="baccarat-chips" aria-label="Set practice bet"><button type="button" data-baccarat-chip="5">5</button><button type="button" data-baccarat-chip="25">25</button><button type="button" data-baccarat-chip="100">100</button><button type="button" data-baccarat-chip="500">500</button></div>
+                                <div class="baccarat-deal-actions"><button id="baccaratDeal" type="submit">Deal a hand <span aria-hidden="true">→</span></button><button id="baccaratReset" type="button">Reset practice bankroll</button></div><p class="baccarat-note">A Banker win pays 1:1 less 5% commission. Player and Banker bets push on a tie.</p>
+                            </form>
+                            <div class="baccarat-table-footer"><span>PLAYER DRAWS ON 0–5 · STANDS ON 6–7</span><span>NATURAL 8 / 9 ENDS THE DEAL</span></div>
+                        </div>
+                        <div id="baccaratStatus" class="status" role="status" aria-live="polite" aria-atomic="true">Your seat is ready. Choose a practice bet and deal your first hand.</div>
                         <section class="baccarat-explanation" aria-labelledby="baccaratExplanationHeading"><h3 id="baccaratExplanationHeading"><span aria-hidden="true">✧</span> The hand, explained</h3><p id="baccaratRuleIntro">Follow the natural check, Player draw and Banker draw as each hand unfolds.</p><ol id="baccaratReasons"></ol></section>
                     </div>
-                    <aside class="baccarat-side" aria-label="Baccarat training and table controls">
-                        <section id="baccaratCoach" class="baccarat-coach" aria-labelledby="baccaratCoachHeading"><span class="baccarat-eyebrow">YOUR TABLE COACH</span><h3 id="baccaratCoachHeading">Learn one decision at a time.</h3><p id="baccaratQuestion">In learning mode, predict Draw or Stand before the table applies each rule. Your answer never changes the fixed casino rules.</p><div id="baccaratDecisionButtons" class="baccarat-decision-buttons" hidden><button id="baccaratDraw" type="button">Draw <span aria-hidden="true">＋</span></button><button id="baccaratStand" type="button">Stand <span aria-hidden="true">−</span></button></div><p id="baccaratDecisionFeedback" role="status" aria-live="polite"></p><button id="baccaratContinue" type="button" hidden>Continue the hand <span aria-hidden="true">→</span></button></section>
-                        <form id="baccaratBetForm" class="baccarat-controls">
-                            <fieldset id="baccaratBetChoices" class="baccarat-bets"><legend>Choose your side</legend><label><input type="radio" name="baccaratBet" value="player" checked><span><strong>Player</strong><small>1 : 1</small></span></label><label><input type="radio" name="baccaratBet" value="tie"><span><strong>Tie</strong><small>8 : 1</small></span></label><label><input type="radio" name="baccaratBet" value="banker"><span><strong>Banker</strong><small>0.95 : 1</small></span></label></fieldset>
-                            <label class="baccarat-amount-label" for="baccaratBetAmount">Practice bet <span>AUD</span></label><div class="baccarat-amount"><span>$</span><input id="baccaratBetAmount" type="number" min="1" max="1000" step="1" value="25" required></div>
-                            <div class="baccarat-chips" aria-label="Set practice bet"><button type="button" data-baccarat-chip="5">5</button><button type="button" data-baccarat-chip="25">25</button><button type="button" data-baccarat-chip="100">100</button><button type="button" data-baccarat-chip="500">500</button></div>
-                            <button id="baccaratDeal" type="submit">Deal a hand <span aria-hidden="true">→</span></button><button id="baccaratReset" type="button">Reset practice bankroll</button><p class="baccarat-note">A Banker win pays 1:1 less 5% commission. Player and Banker bets push on a tie.</p>
-                        </form>
-                        <section class="baccarat-history"><div><h3>Recent hands</h3><span id="baccaratHistoryCount">0 dealt</span></div><ol id="baccaratRoad" aria-label="Recent outcomes"></ol><p id="baccaratHistoryEmpty">Your table history starts with the first deal.</p><p>History records results; it cannot predict the next hand.</p></section>
+                    <aside class="baccarat-side" aria-label="Baccarat coaching and hand history">
+                        <section id="baccaratCoach" class="baccarat-coach" aria-labelledby="baccaratCoachHeading"><span class="baccarat-eyebrow">TABLE NOTES</span><h3 id="baccaratCoachHeading">The game plays. The rules explain.</h3><p id="baccaratCoachReason" role="status" aria-live="polite">Baccarat follows fixed drawing rules. Watch the hand play normally; each draw or stand will be explained here.</p></section>
+                        <section class="baccarat-history baccarat-scoreboard" aria-labelledby="baccaratTrackerHeading">
+                            <div class="baccarat-tracker-title"><h3 id="baccaratTrackerHeading">Results tracker</h3><span id="baccaratHistoryCount">0 dealt</span></div>
+                            <div class="baccarat-tracker-totals"><span data-winner="player">Player <strong id="baccaratTrackerPlayer">0</strong></span><span data-winner="banker">Banker <strong id="baccaratTrackerBanker">0</strong></span><span data-winner="tie">Tie <strong id="baccaratTrackerTie">0</strong></span></div>
+                            <h4>Big Road <small>Streaks · green marks are ties</small></h4><ol id="baccaratBigRoad" class="baccarat-road-grid big-road" aria-label="Big Road results"></ol>
+                            <h4>Bead Plate <small>Top to bottom, then across</small></h4><ol id="baccaratRoad" class="baccarat-road-grid bead-road" aria-label="Bead Plate results"></ol>
+                            <p id="baccaratHistoryEmpty">The first completed hand starts the board.</p><p class="baccarat-road-key"><span class="road-player">● Player</span> <span class="road-banker">● Banker</span> <span class="road-tie">● Tie</span></p><p>Numbers show the winning total. Small red/blue dots mark pairs; a gold dot marks a natural. Past results do not predict the next hand.</p>
+                        </section>
                     </aside>
                 </div>
-                <p class="baccarat-note">Free practice chips. Baccarat bankroll, predictions and history stay in this page and reset on reload.</p>
+                <p class="baccarat-note">Free practice chips. Baccarat bankroll, outcomes and history stay in this page and reset on reload.</p>
             </section>
 
             <section class="baccarat-rules" aria-labelledby="baccaratRulesHeading">
