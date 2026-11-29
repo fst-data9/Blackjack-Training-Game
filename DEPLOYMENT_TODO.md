@@ -239,6 +239,8 @@ must run in CI. No deployed containers or databases were changed.
 - [x] Prepare a disabled-by-default workflow for individual high/critical npm security patch/minor PRs into main, with signed Dependabot metadata verification, a manifest allowlist, strict source-bound required checks and exact-head merging.
 - [x] Add failure/race coverage and a separate reviewed dev sync PR after bot merges; give the weekly audit a unique check name.
 - [ ] Complete GitHub App installation, Actions variable/secret setup and main/dev required status checks using `deploy/security/automatic-updates.md`.
+- [x] Verify saved main/dev rules require all nine strict source-bound GitHub Actions checks; add a read-only App credential/configuration preflight for the owner-requested test.
+- [ ] Run the preflight against the saved App credentials and record its result.
 - [ ] Review and merge the automation into main, enable it, and observe an eligible security PR through production health and dev sync.
 
 No repository settings, credentials, protected branches or production services

@@ -35,12 +35,12 @@ export function candidateReason(pr, files, metadata, repository, expectedHead) {
     return null;
 }
 
-export function assertProtections(rules) {
-    if (!rules.some(rule => rule.type === 'pull_request')) throw new Error('main must require pull requests');
+export function assertProtections(rules, branch = 'main') {
+    if (!rules.some(rule => rule.type === 'pull_request')) throw new Error(`${branch} must require pull requests`);
     const checks = rules.filter(rule => rule.type === 'required_status_checks' && rule.parameters?.strict_required_status_checks_policy)
         .flatMap(rule => rule.parameters.required_status_checks || []);
     const missing = REQUIRED_CHECKS.filter(name => !checks.some(check => check.context === name && check.integration_id === ACTIONS_APP_ID));
-    if (missing.length) throw new Error(`main must require current-branch GitHub Actions checks: ${missing.join(', ')}`);
+    if (missing.length) throw new Error(`${branch} must require current-branch GitHub Actions checks: ${missing.join(', ')}`);
 }
 
 export function checksState(checks) {

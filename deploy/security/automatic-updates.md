@@ -91,6 +91,15 @@ remove environment protections.
 
 ## Pause or investigate
 
+The **Security automation setup check** workflow validates App authentication,
+the requested token permissions, repository scope, main/dev rules, alert access
+and PR/check reads without changing repository or deployment state. It runs on
+the initial `codex/security-auto-deploy` setup branch. Once merged, run it from
+Actions using **Run workflow** on `main` to recheck configuration. Its summary
+reports whether the enable variable is true or false; credentials and advisory
+details are never printed. A passing preflight does not claim that a real bot
+merge or production deployment has occurred.
+
 Set `SECURITY_AUTOMERGE_ENABLED=false` to prevent new merge jobs and cancel any
 already-running **Security update automation** runs to stop an in-flight wait.
 There are no queued native auto-merges to cancel. This does not undo a merge or
