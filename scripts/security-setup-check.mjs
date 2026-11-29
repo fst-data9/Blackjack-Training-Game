@@ -7,7 +7,11 @@ async function get(path) {
     const response = await fetch(`https://api.github.com${path}`, {
         headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${process.env.GH_TOKEN}`, 'X-GitHub-Api-Version': '2022-11-28' },
     });
-    if (!response.ok) throw new Error(`Setup check GET ${path.split('?')[0]} returned ${response.status}`);
+    if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        const message = typeof detail.message === 'string' ? detail.message.slice(0, 250) : 'No error detail';
+        throw new Error(`Setup check GET ${path.split('?')[0]} returned ${response.status}: ${message}`);
+    }
     return response.json();
 }
 async function rules(branch) {
