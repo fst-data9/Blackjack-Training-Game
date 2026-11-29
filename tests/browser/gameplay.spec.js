@@ -55,7 +55,7 @@ for (const fixture of splitAceScenarios) {
                     bankroll,
                     recorded: sessionStats.hands,
                     dealerHidden: document.querySelectorAll("#dealerCards img")[1].alt === "Hidden card",
-                    labels: [...document.querySelectorAll(".hand-panel")].map(panel => panel.textContent),
+                    labels: [...document.querySelectorAll("#gamePage .hand-panel")].map(panel => panel.textContent),
                 });
                 originalDealerPlay();
             };
@@ -70,8 +70,8 @@ for (const fixture of splitAceScenarios) {
             buttons: { deal: false, hit: false, stand: false, double: false, split: false, surrender: false },
         });
         expect(boundaries[0].labels.every(label => label.includes("(split ace, one card)"))).toBe(true);
-        await expect(page.locator(".hand-panel")).toHaveCount(2);
-        await expect(page.locator(".hand-panel .cards img")).toHaveCount(4);
+        await expect(page.locator("#gamePage .hand-panel")).toHaveCount(2);
+        await expect(page.locator("#gamePage .hand-panel .cards img")).toHaveCount(4);
         for (let index = 0; index < 2; index++) {
             await expect(page.locator("#status")).toContainText(`Hand ${index + 1}: ${fixture.outcomes[index].toUpperCase()}`);
         }
@@ -212,9 +212,9 @@ test("user and session statistics tabs render separate totals", async ({ page })
 test("page and split panels fit the viewport", async ({ page }) => {
     await deal(page, ["8", "9", "8", "8", "8", "8", "8", "8", "8", "8"]);
     for (let count = 0; count < 3; count++) await page.locator("#splitBtn").click();
-    await expect(page.locator(".hand-panel")).toHaveCount(4);
+    await expect(page.locator("#gamePage .hand-panel")).toHaveCount(4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    for (const panel of await page.locator(".hand-panel").all()) {
+    for (const panel of await page.locator("#gamePage .hand-panel").all()) {
         const box = await panel.boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
