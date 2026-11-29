@@ -1,11 +1,11 @@
-import { createShoe, createPracticeCards, dealRound, handTotal, cardValue, bankerDraws, settleBet } from "./baccarat-engine.js";
+import { buildBigRoad, buildBeadPlate } from "./baccarat-scoreboard.js";
+import { createShoe, createPracticeCards, dealRound, handTotal, settleBet } from "./baccarat-engine.js";
 
 const byId = id => document.getElementById(id);
 const form = byId("baccaratBetForm");
 const choices = byId("baccaratBetChoices");
 const amount = byId("baccaratBetAmount");
 const squeeze = byId("baccaratSqueeze");
-const mode = byId("baccaratMode");
 const scenario = byId("baccaratScenario");
 const dealButton = byId("baccaratDeal");
 const resetButton = byId("baccaratReset");
@@ -15,12 +15,6 @@ const peel = byId("baccaratPeel");
 const revealButton = byId("baccaratReveal");
 const revealAllButton = byId("baccaratRevealAll");
 const reasons = byId("baccaratReasons");
-const coach = byId("baccaratCoach");
-const decisionButtons = byId("baccaratDecisionButtons");
-const drawButton = byId("baccaratDraw");
-const standButton = byId("baccaratStand");
-const continueButton = byId("baccaratContinue");
-const feedback = byId("baccaratDecisionFeedback");
 const money = cents => (cents / 100).toLocaleString("en-AU", { style: "currency", currency: "AUD" });
 const title = side => side === "player" ? "Player" : "Banker";
 const cardName = card => `${({ A: "Ace", J: "Jack", Q: "Queen", K: "King" })[card.rank] || card.rank} of ${({ S: "spades", H: "hearts", D: "diamonds", C: "clubs" })[card.suit]}`;
@@ -30,11 +24,11 @@ let bankroll = 100000;
 let shoe = [];
 let round = null;
 let pending = null;
-let decision = null;
 let timer = null;
 let focusNextCard = false;
 let visibleHands = { player: [], banker: [] };
-let attempts = 0, correct = 0, streak = 0, handsPlayed = 0;
+let handsPlayed = 0;
+const wins = { player: 0, banker: 0, tie: 0 };
 const history = [];
 
 function updateBankroll() {
@@ -42,13 +36,12 @@ function updateBankroll() {
     amount.max = String(bankroll / 100);
 }
 function updateMetrics() {
-    byId("baccaratAccuracy").textContent = attempts ? `${Math.round(correct / attempts * 100)}%` : "—";
-    byId("baccaratCorrect").textContent = `${correct} / ${attempts} correct`;
-    byId("baccaratStreak").textContent = streak;
+    byId("baccaratPlayerWins").textContent = wins.player;
+    byId("baccaratBankerWins").textContent = wins.banker;
     byId("baccaratHandsPlayed").textContent = handsPlayed;
 }
 function lockControls(locked) {
-    for (const control of [choices, amount, squeeze, mode, scenario, resetButton, dealButton, ...document.querySelectorAll("[data-baccarat-chip]")]) control.disabled = locked;
+    for (const control of [choices, amount, squeeze, scenario, resetButton, dealButton, ...document.querySelectorAll("[data-baccarat-chip]")]) control.disabled = locked;
 }
 function lockReveal(locked) {
     peel.disabled = revealButton.disabled = revealAllButton.disabled = locked;
@@ -79,7 +72,7 @@ function revealPending() {
     squeezeControls.hidden = true;
     announce(`${title(side)} reveals ${cardName(card)}. Total: ${handTotal(visibleHands[side])}.`);
     if (wasFocused) focusNextCard = true;
-    scheduleNext(round.squeeze ? 220 : 280);
+    scheduleNext(140);
 }
 function setPeel(value) {
     if (!pending) return;
@@ -110,7 +103,10 @@ function showCard(event) {
     element.append(face, back, fold);
     container.append(element);
     pending = { ...event, element };
-    if (!round.squeeze) return revealPending();
+    // Only the backed hand’s third card gets a suspense reveal; all other cards turn over automatically.
+    // Use the visible deal position, never the predealt winner or future card values.
+    const peelDraw = round.squeeze && event.side === round.choice && visibleHands[event.side].length === 2;
+    if (!peelDraw) return revealPending();
     peel.value = "0";
     lockReveal(false);
     squeezeControls.hidden = false;
@@ -141,61 +137,45 @@ function showRule(event) {
     const item = document.createElement("li"); item.textContent = event.text; reasons.append(item);
     byId("baccaratRuleIntro").hidden = true;
     document.querySelectorAll("[data-baccarat-rule]").forEach(element => element.classList.toggle("baccarat-current-rule", element.dataset.baccaratRule === event.id));
+    byId("baccaratCoachHeading").textContent = event.id === "natural"
+        ? (event.text.startsWith("Natural:") ? "A natural ends the deal." : "No natural. Apply the draw rules.")
+        : event.id === "player" ? "Player’s drawing rule" : "Banker’s drawing rule";
+    byId("baccaratCoachReason").textContent = event.text;
     announce(event.text);
 }
-function askDecision(event) {
-    let expected, heading, prompt;
-    if (event.id === "natural") {
-        expected = false; heading = "A natural is on the table.";
-        prompt = `Player ${handTotal(visibleHands.player)}, Banker ${handTotal(visibleHands.banker)}. Should either hand draw, or should both stand?`;
-    } else if (event.id === "player") {
-        const total = handTotal(visibleHands.player);
-        expected = total <= 5; heading = `Player has ${total}.`;
-        prompt = "There is no natural. Is Player required to draw a third card or stand?";
-    } else {
-        const total = handTotal(visibleHands.banker);
-        const third = visibleHands.player[2];
-        expected = bankerDraws(total, third ? cardValue(third) : null);
-        heading = `Banker has ${total}.`;
-        prompt = third ? `Player’s third card is ${cardName(third)} (value ${cardValue(third)}). Does Banker draw or stand? Use the third card’s value, not Player’s final total.` : "Player stood. Does Banker draw a third card or stand?";
-    }
-    decision = { event, expected, answered: false };
-    byId("baccaratCoachHeading").textContent = heading;
-    byId("baccaratQuestion").textContent = prompt;
-    feedback.textContent = ""; delete feedback.dataset.correct;
-    decisionButtons.hidden = false; continueButton.hidden = true;
-    drawButton.disabled = standButton.disabled = false;
-    coach.classList.add("is-question");
-    announce(`${heading} ${prompt}`);
-    if (isVisible()) {
-        drawButton.focus({ preventScroll: true });
-        if (matchMedia("(max-width: 820px)").matches) coach.scrollIntoView({ block: "nearest" });
+function renderScoreboards() {
+    for (const side of ["player", "banker", "tie"]) byId(`baccaratTracker${side[0].toUpperCase() + side.slice(1)}`).textContent = wins[side];
+    const bigRoad = buildBigRoad(history);
+    const offset = Math.max(0, ...bigRoad.map(cell => cell.column - 11));
+    for (const [id, cells, shift] of [["baccaratBigRoad", bigRoad.filter(cell => cell.column >= offset), offset], ["baccaratRoad", buildBeadPlate(history), 0]]) {
+        byId(id).replaceChildren(...cells.map(cell => {
+            const item = document.createElement("li");
+            item.dataset.winner = cell.winner || "tie";
+            item.style.gridRow = String(cell.row + 1); item.style.gridColumn = String(cell.column - shift + 1);
+            const marker = document.createElement("span"); marker.className = "road-marker";
+            if (id === "baccaratRoad") marker.textContent = String(cell.winner === "banker" ? cell.banker : cell.player);
+            else if (cell.ties) { marker.textContent = cell.ties > 1 ? String(cell.ties) : ""; marker.classList.add("has-ties"); }
+            item.append(marker);
+            for (const [flag, name] of [[cell.playerPair, "player-pair"], [cell.bankerPair, "banker-pair"], [cell.natural, "natural"]]) {
+                if (flag) { const dot = document.createElement("i"); dot.className = `road-${name}`; dot.setAttribute("aria-hidden", "true"); item.append(dot); }
+            }
+            const description = `Hand ${cell.hand}: ${cell.winner ? (cell.winner === "tie" ? "Tie" : title(cell.winner)) : "Leading ties"}${cell.player === undefined ? "" : `, Player ${cell.player}, Banker ${cell.banker}`}${cell.ties ? `, ${cell.ties} ${cell.ties === 1 ? "tie" : "ties"}` : ""}${cell.natural ? ", natural" : ""}${cell.playerPair ? ", Player pair" : ""}${cell.bankerPair ? ", Banker pair" : ""}`;
+            item.setAttribute("aria-label", description); item.title = description; return item;
+        }));
     }
 }
-function answerDecision(answer) {
-    if (!decision || decision.answered) return;
-    decision.answered = true;
-    const right = answer === decision.expected;
-    attempts++; if (right) { correct++; streak++; } else streak = 0;
-    updateMetrics();
-    feedback.dataset.correct = String(right);
-    feedback.textContent = `${right ? "Correct." : "Not quite — here’s the rule."} ${decision.event.text}`;
-    drawButton.disabled = standButton.disabled = true;
-    continueButton.hidden = false;
-    showRule(decision.event);
-    if (isVisible()) continueButton.focus({ preventScroll: true });
+function updateBetMarkers() {
+    for (const label of choices.querySelectorAll("label")) label.dataset.stake = amount.value || "0";
 }
+amount.addEventListener("input", updateBetMarkers);
+updateBetMarkers();
 function finish(event) {
     const settlement = settleBet(round.choice, event.winner, round.stake);
     bankroll += settlement.returned; updateBankroll();
-    handsPlayed++; updateMetrics();
-    history.push(event); if (history.length > 36) history.shift();
-    byId("baccaratRoad").replaceChildren(...history.map((result, index) => {
-        const item = document.createElement("li"); item.dataset.winner = result.winner;
-        item.textContent = result.winner === "tie" ? "T" : title(result.winner)[0];
-        item.setAttribute("aria-label", `Hand ${handsPlayed - history.length + index + 1}: ${result.winner === "tie" ? "Tie" : title(result.winner)}, Player ${result.player}, Banker ${result.banker}`);
-        item.title = item.getAttribute("aria-label"); return item;
-    }));
+    handsPlayed++; wins[event.winner]++; updateMetrics();
+    history.push({ ...event, natural: handTotal(visibleHands.player.slice(0, 2)) >= 8 || handTotal(visibleHands.banker.slice(0, 2)) >= 8,
+        playerPair: visibleHands.player[0].rank === visibleHands.player[1].rank, bankerPair: visibleHands.banker[0].rank === visibleHands.banker[1].rank });
+    renderScoreboards();
     byId("baccaratHistoryEmpty").hidden = true;
     byId("baccaratHistoryCount").textContent = `${handsPlayed} dealt`;
     const outcome = event.winner === "tie" ? "Tie" : `${title(event.winner)} wins`;
@@ -205,23 +185,18 @@ function finish(event) {
             : `Your ${betName} bet loses ${money(round.stake)}.`;
     status.className = `status round-result result-${settlement.outcome}`;
     announce(`${outcome}: Player ${event.player}, Banker ${event.banker}. ${payout}`);
-    const returnFocus = focusNextCard || squeezeControls.contains(document.activeElement) || coach.contains(document.activeElement);
-    focusNextCard = false; squeezeControls.hidden = true; decisionButtons.hidden = true; continueButton.hidden = true;
-    coach.classList.remove("is-question");
-    byId("baccaratCoachHeading").textContent = "Another hand, another lesson.";
-    byId("baccaratQuestion").textContent = "Pick a practice focus to repeat a tricky Banker rule, or keep dealing random hands.";
+    const returnFocus = focusNextCard || squeezeControls.contains(document.activeElement);
+    focusNextCard = false; squeezeControls.hidden = true;
     round = null; lockControls(false);
     if (returnFocus && isVisible()) dealButton.focus({ preventScroll: true });
 }
 function nextEvent() {
-    if (!round || pending || decision) return;
+    if (!round || pending) return;
     const event = round.events.shift();
     if (!event) return;
     if (event.type === "card") return showCard(event);
     if (event.type === "result") return finish(event);
-    const natural = handTotal(visibleHands.player) >= 8 || handTotal(visibleHands.banker) >= 8;
-    if (round.training && (event.id !== "natural" || natural)) return askDecision(event);
-    showRule(event); scheduleNext(round.squeeze ? 350 : 650);
+    showRule(event); nextEvent();
 }
 form.addEventListener("submit", event => {
     event.preventDefault(); if (round) return;
@@ -239,29 +214,22 @@ form.addEventListener("submit", event => {
         events = dealRound(() => example.shift());
         byId("baccaratShoeCount").textContent = "Focused drill · independent hands";
     }
-    round = { stake: bet * 100, choice: form.elements.baccaratBet.value, squeeze: squeeze.checked, training: mode.value === "training", events };
+    round = { stake: bet * 100, choice: form.elements.baccaratBet.value, squeeze: squeeze.checked, events };
     bankroll -= round.stake; updateBankroll(); lockControls(true);
     status.className = "status"; reasons.replaceChildren(); byId("baccaratRuleIntro").hidden = false;
-    feedback.textContent = ""; coach.classList.remove("is-question");
-    byId("baccaratCoachHeading").textContent = round.training ? "Read the opening cards." : "Watch the rules unfold.";
-    byId("baccaratQuestion").textContent = round.training ? "Reveal both opening hands. Then predict what the drawing rule requires." : "This table applies every draw rule automatically. Switch to learning mode next hand to test yourself.";
+    byId("baccaratCoachHeading").textContent = "The opening deal";
+    byId("baccaratCoachReason").textContent = "Two cards are dealt to each hand. The table then checks for a natural 8 or 9 before applying the fixed drawing rules.";
     visibleHands = { player: [], banker: [] };
     for (const side of ["player", "banker"]) { byId(`baccarat${title(side)}Cards`).replaceChildren(); byId(`baccarat${title(side)}Total`).textContent = "Total: —"; }
     document.querySelectorAll(".baccarat-current-rule").forEach(element => element.classList.remove("baccarat-current-rule"));
+    if (isVisible() && matchMedia("(max-width: 820px)").matches) document.querySelector(".baccarat-hands").scrollIntoView({ block: "center", behavior: "instant" });
     nextEvent();
 });
 peel.addEventListener("input", () => setPeel(peel.value));
 revealButton.addEventListener("click", revealPending);
 revealAllButton.addEventListener("click", () => { if (!round) return; round.squeeze = false; squeezeControls.hidden = true; revealPending(); });
-drawButton.addEventListener("click", () => answerDecision(true));
-standButton.addEventListener("click", () => answerDecision(false));
-continueButton.addEventListener("click", () => {
-    if (!decision?.answered) return;
-    decision = null; decisionButtons.hidden = true; continueButton.hidden = true; coach.classList.remove("is-question");
-    nextEvent();
-});
 for (const button of document.querySelectorAll("[data-baccarat-chip]")) button.addEventListener("click", () => {
-    if (!round) amount.value = String(Math.min(Number(button.dataset.baccaratChip), Math.floor(bankroll / 100)));
+    if (!round) { amount.value = String(Math.min(Number(button.dataset.baccaratChip), Math.floor(bankroll / 100))); updateBetMarkers(); }
 });
 resetButton.addEventListener("click", () => {
     if (round) return;
