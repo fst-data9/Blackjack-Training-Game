@@ -41,6 +41,11 @@ memory. Focus drills repeat naturals, Player standing and the Banker 3/4/5/6
 exceptions; these are independent examples, clearly distinguished from random
 hands dealt from the shoe. The Banker reference table highlights the applied rule.
 
+The four opening cards reveal automatically. Only Player’s and Banker’s
+third-card draws pause for peeling; naturals and other two-card finishes need
+no manual card reveals. Reveal timing depends on the visible deal position, never
+on the predealt winner or hidden card values.
+
 Card peeling supports bottom and right edges with a shaded curl, mouse/touch
 dragging, keyboard slider and reveal buttons. Automatic table mode applies the
 rules without quizzes. Chip buttons set the bet; outcomes and commission are

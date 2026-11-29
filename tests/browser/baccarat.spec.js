@@ -118,13 +118,16 @@ test("ties push main bets and pay the Tie bet at 8:1; each deal replaces its exp
     await expect(page.locator("#baccaratBankroll")).toHaveText("$1,000.00");
 });
 
-test("squeezing peeks from a card edge on mouse and touch without exposing its total", async ({ page }, testInfo) => {
-    await rig(page, ["9", "7", "K", "Q", "2", "3"]);
+test("only third-card draws pause for peeling on mouse and touch", async ({ page }, testInfo) => {
+    await rig(page, ["2", "2", "K", "Q", "6", "3"]);
     await page.locator("#baccaratSqueeze").check();
     await page.locator("#baccaratDeal").click();
     const card = page.locator(".squeeze-card");
-    await expect(card).toHaveAttribute("aria-label", /Squeeze Player card 1/);
-    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: —");
+    await expect(card).toHaveAttribute("aria-label", /Squeeze Player card 3/);
+    await expect(page.locator("#baccaratPlayerCards .dealt")).toHaveCount(2);
+    await expect(page.locator("#baccaratBankerCards .dealt")).toHaveCount(2);
+    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 2");
+    await expect(page.locator("#baccaratBankerTotal")).toHaveText("Total: 2");
     await expect(card.locator("img")).toHaveAttribute("alt", "");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await card.scrollIntoViewIfNeeded();
@@ -145,33 +148,33 @@ test("squeezing peeks from a card edge on mouse and touch without exposing its t
     }
     expect(Number(await page.locator("#baccaratPeel").inputValue())).toBeGreaterThan(10);
     expect(Number(await page.locator("#baccaratPeel").inputValue())).toBeLessThan(100);
-    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: —");
+    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 2");
     await page.locator("#baccaratPeel").focus();
     await page.keyboard.press("End");
-    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 9");
-    await expect(page.locator("#baccaratRevealAll")).toBeEnabled();
+    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 8");
+    await expect(card).toHaveAttribute("aria-label", /Squeeze Banker card 3/);
+    await expect(page.locator("#baccaratBankerTotal")).toHaveText("Total: 2");
     await page.locator("#baccaratRevealAll").click();
     await finish(page);
     await expect(page.locator("#baccaratStatus")).toContainText("Player wins");
     await expect(page.locator("#baccaratSqueeze")).toBeChecked();
 });
 
-test("keyboard reveal and navigation preserve a slow hand and leave blackjack stats alone", async ({ page }) => {
-    await rig(page, ["9", "7", "K", "Q", "2", "3"]);
+test("keyboard reveal and navigation preserve a pending third-card draw and leave blackjack stats alone", async ({ page }) => {
+    await rig(page, ["2", "2", "K", "Q", "6", "3"]);
     await page.locator("#baccaratSqueeze").check();
     await page.locator("#baccaratDeal").click();
+    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Squeeze Player card 3/);
     await page.locator(".squeeze-card").focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 9");
+    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 8");
     await page.locator('.account-nav a[href="/learn"]').click();
     await expect(page.locator("#learnHeading")).toBeVisible();
     await page.locator('.account-nav a[href="/casino-games"]').click();
     await expect(page.locator('.account-nav a[href="/casino-games"]')).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 9");
-    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Banker card 1/);
+    await expect(page.locator("#baccaratPlayerTotal")).toHaveText("Total: 8");
+    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Banker card 3/);
     await page.locator("#baccaratReveal").click();
-    await expect(page.locator(".squeeze-card")).toHaveAttribute("aria-label", /Player card 2/);
-    await page.locator("#baccaratRevealAll").click();
     await finish(page);
     expect(await page.locator("#statsHands").textContent()).toBe("0");
     expect(await page.evaluate(() => sessionStats.rounds)).toBe(0);
@@ -286,19 +289,22 @@ test("extended navigation has consistent icons and stays within the viewport", a
 });
 
 test("right-edge peeling curls inward and a cancelled drag can still be revealed", async ({ page }) => {
-    await rig(page, ["9", "7", "K", "Q", "2", "3"]);
+    await rig(page, ["7", "4", "K", "Q", "9", "2"]);
     await page.locator("#baccaratSqueeze").check();
     await page.locator("#baccaratDeal").click();
     const card = page.locator('.squeeze-card');
+    await expect(card).toHaveAttribute("aria-label", /Banker card 3/);
     await card.scrollIntoViewIfNeeded();
     const box = await card.boundingBox();
-    await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
+    // Third cards are rotated; stay inside the actual face, not its bounding-box corner.
+    const edgeX = box.x + box.width * .8;
+    await page.mouse.move(edgeX, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.move(edgeX - 18, box.y + box.height / 2, { steps: 4 });
     await page.mouse.up();
     await expect(card).toHaveAttribute('data-peel-edge', 'right');
     expect(Number(await page.locator('#baccaratPeel').inputValue())).toBeGreaterThan(0);
-    await expect(page.locator('#baccaratPlayerTotal')).toHaveText('Total: —');
+    await expect(page.locator('#baccaratBankerTotal')).toHaveText('Total: 4');
     await card.dispatchEvent('pointercancel');
     await page.locator('#baccaratRevealAll').click();
     await finish(page);
@@ -318,4 +324,38 @@ test("a six-card deal stays inside a narrow phone table", async ({ page }) => {
         expect(box.x).toBeGreaterThanOrEqual(table.x);
         expect(box.x + box.width).toBeLessThanOrEqual(table.x + table.width);
     }
+});
+
+for (const ranks of [["9", "7", "K", "Q", "2", "3"], ["7", "6", "K", "Q", "2", "3"]]) {
+    test(`opening cards complete ${ranks[0] === "9" ? "a natural" : "a standing hand"} without manual reveals`, async ({ page }) => {
+        await rig(page, ranks);
+        await page.locator('#baccaratSqueeze').check();
+        // Observe every UI state, not just the completed hand.
+        await page.evaluate(() => {
+            window.revealPauses = [];
+            window.revealObserver = new MutationObserver(() => {
+                if (!document.getElementById('baccaratSqueezeControls').hidden) window.revealPauses.push('manual reveal');
+            });
+            window.revealObserver.observe(document.getElementById('baccaratSqueezeControls'), { attributes: true, attributeFilter: ['hidden'] });
+        });
+        await page.locator('#baccaratDeal').click();
+        await finish(page);
+        expect(await page.evaluate(() => { window.revealObserver.disconnect(); return window.revealPauses; })).toEqual([]);
+        await expect(page.locator('.squeeze-card')).toHaveCount(0);
+        await expect(page.locator('#baccaratPlayerCards .dealt')).toHaveCount(2);
+        await expect(page.locator('#baccaratBankerCards .dealt')).toHaveCount(2);
+        await expect(page.locator('#baccaratSqueezeControls')).toBeHidden();
+    });
+}
+
+test("Player's only third card is peeled while Banker stands", async ({ page }) => {
+    await rig(page, ['2', '3', 'K', 'Q', '8', 'K']);
+    await page.locator('#baccaratSqueeze').check();
+    await page.locator('#baccaratDeal').click();
+    await expect(page.locator('.squeeze-card')).toHaveAttribute('aria-label', /Player card 3/);
+    await expect(page.locator('#baccaratBankerCards .dealt')).toHaveCount(2);
+    await page.locator('#baccaratReveal').click();
+    await finish(page);
+    await expect(page.locator('#baccaratBankerCards .dealt')).toHaveCount(2);
+    await expect(page.locator('#baccaratHandsPlayed')).toHaveText('1');
 });

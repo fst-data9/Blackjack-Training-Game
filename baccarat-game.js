@@ -110,7 +110,10 @@ function showCard(event) {
     element.append(face, back, fold);
     container.append(element);
     pending = { ...event, element };
-    if (!round.squeeze) return revealPending();
+    // Only third-card draws get a suspense reveal; opening cards turn over automatically.
+    // Use the visible deal position, never the predealt winner or future card values.
+    const peelDraw = round.squeeze && visibleHands[event.side].length === 2;
+    if (!peelDraw) return revealPending();
     peel.value = "0";
     lockReveal(false);
     squeezeControls.hidden = false;

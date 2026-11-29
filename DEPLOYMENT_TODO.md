@@ -245,3 +245,12 @@ must run in CI. No deployed containers or databases were changed.
 
 The feature is prepared in an isolated checkout based on current dev. Rules
 reference: MGM Resorts’ Guide to Baccarat. No database schema changes.
+
+### Baccarat deciding-card reveals (2026-11-29)
+
+The four opening cards now reveal automatically. With peeling enabled, only
+Player and Banker third-card draws wait for a manual reveal. Naturals and
+two-card standing finishes require no card peeling. Draw-rule coaching is
+preserved. The pause uses visible deal position, never hidden card values or
+the predealt winner. All 42 desktop/mobile Baccarat checks and script syntax
+checks passed. Prepared for review; no deployment performed.

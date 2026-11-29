@@ -1375,7 +1375,7 @@
                 <div class="baccarat-settings">
                     <label for="baccaratMode">Play mode<select id="baccaratMode"><option value="training">Learn the draw rules</option><option value="auto">Automatic table</option></select></label>
                     <label for="baccaratScenario">Practice focus<select id="baccaratScenario"><option value="random">Random hands</option><option value="natural">Natural 8 or 9</option><option value="player-stand">Player stands · Banker decides</option><option value="banker-3">Banker 3 · the 8 exception</option><option value="banker-4">Banker 4 · draws on 2–7</option><option value="banker-5">Banker 5 · draws on 4–7</option><option value="banker-6">Banker 6 · draws on 6 or 7</option></select></label>
-                    <label class="baccarat-squeeze-option"><input id="baccaratSqueeze" type="checkbox" checked><span>Peel the cards<small>Drag, touch or use the reveal controls</small></span></label>
+                    <label class="baccarat-squeeze-option"><input id="baccaratSqueeze" type="checkbox" checked><span>Peel deciding draws<small>Opening cards reveal automatically</small></span></label>
                 </div>
                 <div class="baccarat-play-layout">
                     <div class="baccarat-table-column">
@@ -1390,7 +1390,7 @@
                         </div>
                         <div id="baccaratStatus" class="status" role="status" aria-live="polite" aria-atomic="true">Your seat is ready. Choose a practice bet and deal your first hand.</div>
                         <div id="baccaratSqueezeControls" class="baccarat-squeeze-controls" hidden>
-                            <div><span class="baccarat-eyebrow">TAKE YOUR TIME</span><p id="baccaratSqueezeHelp">Drag up from the bottom or in from the right edge to peel. Keyboard: use the slider or reveal button.</p></div>
+                            <div><span class="baccarat-eyebrow">TAKE YOUR TIME</span><p id="baccaratSqueezeHelp">Only third-card draws pause here. Drag up from the bottom or in from the right edge to peel. Keyboard: use the slider or reveal button.</p></div>
                             <label for="baccaratPeel">Card peel <input id="baccaratPeel" type="range" min="0" max="100" value="0" aria-describedby="baccaratSqueezeHelp"></label>
                             <div class="action-controls"><button id="baccaratReveal" type="button">Reveal card <span aria-hidden="true">↗</span></button><button id="baccaratRevealAll" type="button">Reveal remaining cards</button></div>
                         </div>
