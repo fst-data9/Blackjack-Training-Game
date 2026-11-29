@@ -1,6 +1,6 @@
 services:
   caddy:
-    image: blackjack-caddy:2.11.7
+    image: blackjack-caddy:2.11.9
     container_name: blackjack-caddy
     profiles: ["staging"]
     restart: unless-stopped

@@ -32,8 +32,8 @@ echo "Updating $expected_branch..."
 git pull --ff-only origin "$expected_branch"
 
 echo "Building the API and PostgreSQL images..."
-if ! docker image inspect blackjack-caddy:2.11.7 >/dev/null 2>&1; then
-  echo "The prebuilt blackjack-caddy:2.11.7 image was not loaded before deployment." >&2
+if ! docker image inspect blackjack-caddy:2.11.9 >/dev/null 2>&1; then
+  echo "The prebuilt blackjack-caddy:2.11.9 image was not loaded before deployment." >&2
   exit 1
 fi
 
