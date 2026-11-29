@@ -10,6 +10,9 @@ checklist items complete.
 See [review.md](review.md) for the local verification results and remaining
 deployment acceptance steps.
 
+For the optional Dependabot security release workflow and owner setup, see
+[automatic security updates](automatic-updates.md).
+
 ## Cloudflare setup
 
 In your own Cloudflare account, open **Turnstile → Add widget**:

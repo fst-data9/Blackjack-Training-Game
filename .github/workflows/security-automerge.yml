@@ -1,0 +1,87 @@
+name: Security update automation
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge eligible security update
+    if: >-
+      vars.SECURITY_AUTOMERGE_ENABLED == 'true' &&
+      github.event.action != 'closed' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Never check out the PR branch or install its dependencies in this job.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        id: app
+        with:
+          client-id: ${{ vars.SECURITY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SECURITY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-vulnerability-alerts: read
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3
+        id: metadata
+        with:
+          github-token: ${{ steps.app.outputs.token }}
+          alert-lookup: true
+          # Keep both author and signed-commit verification enabled.
+      - name: Check eligibility, required rules and current CI, then merge exact head
+        run: node scripts/security-automerge.mjs merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SECURITY_AUTOMERGE_ENABLED: ${{ vars.SECURITY_AUTOMERGE_ENABLED }}
+          DEPENDABOT_METADATA: >-
+            {"ecosystem":${{ toJSON(steps.metadata.outputs.package-ecosystem) }},"updateType":${{ toJSON(steps.metadata.outputs.update-type) }},"maintainerChanges":${{ toJSON(steps.metadata.outputs.maintainer-changes) }},"alertState":${{ toJSON(steps.metadata.outputs.alert-state) }},"ghsa":${{ toJSON(steps.metadata.outputs.ghsa-id) }},"cvss":${{ toJSON(steps.metadata.outputs.cvss) }},"names":${{ toJSON(steps.metadata.outputs.dependency-names) }},"group":${{ toJSON(steps.metadata.outputs.dependency-group) }}}
+
+  sync-dev:
+    name: Open dev security sync PR
+    if: >-
+      vars.SECURITY_AUTOMERGE_ENABLED == 'true' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged &&
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        id: app
+        with:
+          client-id: ${{ vars.SECURITY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SECURITY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open a reviewed dev sync from the exact merged security commit
+        run: node scripts/security-automerge.mjs sync
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SECURITY_AUTOMERGE_ENABLED: ${{ vars.SECURITY_AUTOMERGE_ENABLED }}
+          SECURITY_APP_SLUG: ${{ steps.app.outputs.app-slug }}
