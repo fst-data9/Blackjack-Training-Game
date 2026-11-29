@@ -47,6 +47,9 @@ jobs:
       - name: Run blackjack simulation
         run: npm run test:sim
 
+      - name: Test security merge eligibility and safeguards
+        run: node --test tests/security-automerge.test.mjs
+
       - name: Test server simulations
         run: npm run test:simulation --prefix backend
 

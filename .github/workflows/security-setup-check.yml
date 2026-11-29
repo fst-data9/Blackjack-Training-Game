@@ -1,0 +1,44 @@
+name: Security automation setup check
+
+on:
+  # Initial credential test before the opt-in automation reaches main.
+  push:
+    branches: [codex/security-auto-deploy]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Verify security App and branch protections
+    if: >-
+      github.repository == 'fst-data9/Blackjack-Training-Game' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/codex/security-auto-deploy') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Only a trusted setup-branch push or a manual run on main, never PR code.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        id: app
+        with:
+          client-id: ${{ vars.SECURITY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SECURITY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-checks: read
+          permission-vulnerability-alerts: read
+      - name: Test saved credentials and configuration using read-only requests
+        run: node scripts/security-setup-check.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SECURITY_AUTOMERGE_ENABLED: ${{ vars.SECURITY_AUTOMERGE_ENABLED }}
+      - name: Verify merge policy safeguards
+        run: node --test tests/security-automerge.test.mjs

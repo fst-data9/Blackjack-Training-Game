@@ -262,4 +262,19 @@ checks passed. Prepared for review; no deployment performed.
 - [x] Default squeezing off. When enabled, pause only the backed Player/Banker hand’s third card; opposing hands and Tie bets reveal automatically. Keep squeeze controls and animation on the table.
 - [x] Add sidebar Big Road and Bead Plate trackers with streaks, ties, pairs, naturals and session totals, using the supplied scoreboard reference.
 - [x] Pass all 264 desktop/mobile browser checks, 12 drawing/scoreboard checks, backend checks and whitespace checks. Review desktop/tablet/phone screenshots and verify controls stay within the table at 1440, 900, 390 and 320 pixels.
-- [ ] Merge PR #93 and verify its staging deployment, as authorized.
+- [x] Merge PR #93 and verify its staging deployment, as authorized (CI/deploy run 46254078248; live desktop/mobile hands and HTTPS health passed).
+
+## Automatic security releases (2026-11-29)
+
+- [x] Prepare a disabled-by-default workflow for individual high/critical npm security patch/minor PRs into main, with signed Dependabot metadata verification, a manifest allowlist, strict source-bound required checks and exact-head merging.
+- [x] Add failure/race coverage and a separate reviewed dev sync PR after bot merges; give the weekly audit a unique check name.
+- [x] Complete GitHub App installation, Actions variable/secret setup and main/dev required status checks using `deploy/security/automatic-updates.md`.
+- [x] Verify saved main/dev rules require all nine strict source-bound GitHub Actions checks; add a read-only App credential/configuration preflight for the owner-requested test.
+- [x] Run the preflight against the saved App credentials: run 46257324526 attempt 3 passed with the enable variable true, App permissions/scope, alert access, both branch rules and all 29 safeguards verified.
+- [x] Merge PR #94 into main and enable automation. Production CI/deploy run 46257796796 passed; live HTTPS health returned 200/ok.
+- [ ] Sync the approved main security configuration into dev so its weekly audit reports the newly required unique check name.
+- [ ] Observe the first eligible security PR through automatic merging, production health and its reviewed dev sync.
+
+No repository settings, credentials, protected branches or production services
+were changed while preparing the automation. The existing main deployment path
+is reused; container remediation and major updates still require review.
