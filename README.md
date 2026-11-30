@@ -15,6 +15,12 @@ never moves keyboard focus, and clears after 3.5 seconds or immediately on the
 next deal. The status area keeps the decision summary available afterwards.
 Hands settled without a choice show “No decisions needed”.
 
+Blackjack uses the same blue felt, padded rail and dealer rack as Baccarat.
+Cards, actions, wager chips and shoe controls sit on the table; coaching and
+statistics sit alongside it. The former strategy photograph has been replaced
+with a link to the interactive Charts page. Existing split, insurance, surrender,
+bankroll and account behaviour is preserved.
+
 ## Interactive learning
 
 Use the top navigation to explore **Learn**, **Glossary**, and **Charts** without
@@ -81,6 +87,33 @@ normal session. Existing blackjack rounds remain intact when changing tabs.
 
 Run `npm run test:baccarat` for the drawing and payout checks, and
 `npx playwright test tests/browser/baccarat.spec.js` for desktop/mobile gameplay.
+
+## Casino Games: Craps
+
+Open **Casino Games → Craps**, or `/casino-games/craps`, for a matching felt table
+with animated dice, an ON/OFF point puck, chip placement and roll explanations.
+Play Pass/Don't Pass, Come/Don't Come, their true odds, Place numbers or Field.
+Click a chip then a spot, drag a chip, or use the labelled wager controls.
+Double-click/tap doubles an existing spot. Undo and Clear operate between rolls;
+established Pass/Come contracts cannot be removed. Betting locks while dice are
+out, and Undo cannot reverse a roll. Rolls can also be watched without a wager.
+
+This table uses bar 12 for Don't bets, double Field payouts on 2 and 12,
+3×/4×/5× taking odds and a 6× flat-stake limit for lay odds. Place 6/8 require
+$6 units; other Place numbers require $5 units. Come flats and Don't Come/lay
+odds stay working on a new come-out; Place bets and Come odds are OFF.
+New Pass/Don't Pass flats are accepted only on the come-out. These are stated
+table choices; casino limits, Field payouts and working defaults vary.
+Proposition, hardway, buy and hop bets are outside this version.
+
+Rules references are linked in the game: [MGM's guide](https://www.mgmresorts.com/en/gamesense/guide-to-craps.html),
+[BCLC's rules](https://www.casinosbc.com/content/dam/casinosbc/about-games/how-to-play/craps/Rules-For-Play-Craps.pdf)
+and [Massachusetts approved rules](https://massgaming.com/wp-content/uploads/Rules-Craps-and-Mini-Craps-10-08-2020.pdf).
+Craps uses practice chips in page memory, writes no account statistics and resets
+on reload. Changing pages preserves the current table and any blackjack round.
+Run `npm run test:craps` for the integer-cent rules/settlement checks and
+`npx playwright test tests/browser/craps.spec.js tests/browser/blackjack-table.spec.js`
+for the new desktop/mobile table checks.
 
 ## Goals
 

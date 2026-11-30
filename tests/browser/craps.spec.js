@@ -1,0 +1,443 @@
+import { test, expect } from "@playwright/test";
+
+const route = "/casino-games/craps";
+const format = value => value.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
+const spot = (page, key) => page.locator(`[data-craps-bet="${key}"]`);
+
+test.beforeEach(async ({ page }) => {
+    page.crapsErrors = [];
+    page.crapsWrites = [];
+    page.allowBlackjackTracking = false;
+    page.on("pageerror", error => page.crapsErrors.push(error.message));
+    page.on("response", response => {
+        if (!response.url().includes("/api/") && response.status() >= 400) page.crapsErrors.push(`${response.status()} ${response.url()}`);
+    });
+    await page.route("https://static.cloudflareinsights.com/**", request => request.fulfill({ contentType: "application/javascript", body: "" }));
+    await page.route("**/api/**", request => {
+        const url = new URL(request.request().url());
+        if (request.request().method() === "POST") page.crapsWrites.push(url.pathname);
+        if (url.pathname === "/api/auth/me") return request.fulfill({ status: 401, json: { error: "Not signed in" } });
+        if (url.pathname === "/api/auth/config") return request.fulfill({ json: { googleClientId: "", turnstileSiteKey: "" } });
+        return request.fulfill({ json: {} });
+    });
+    await page.goto(route);
+    await expect(page.locator("#crapsHeading")).toBeVisible();
+    await page.waitForFunction(() => Boolean(window.__CRAPS_TEST__));
+    await page.locator("#crapsPace").selectOption("quick");
+});
+
+test.afterEach(async ({ page }) => {
+    expect(page.crapsErrors).toEqual([]);
+    if (!page.allowBlackjackTracking) expect(page.crapsWrites).toEqual([]);
+});
+
+async function state(page) {
+    return page.evaluate(() => window.__CRAPS_TEST__.getState());
+}
+
+async function select(page, key, dollars) {
+    await page.locator("#crapsBetSelect").selectOption(key);
+    if (dollars !== undefined) await page.locator("#crapsBetAmount").fill(String(dollars));
+}
+
+async function add(page, key, dollars) {
+    await select(page, key, dollars);
+    const previous = (await state(page)).bets[key] || 0;
+    await page.locator("#crapsAdd").click();
+    await expect.poll(async () => (await state(page)).bets[key]).toBe(previous + dollars * 100);
+    await expect(spot(page, key)).toHaveAttribute("data-stake", String(previous / 100 + dollars));
+}
+
+async function roll(page, dice) {
+    await page.evaluate(dice => window.__CRAPS_TEST__.setRolls([dice]), dice);
+    const previous = (await state(page)).rollCount;
+    await page.locator("#crapsRoll").click();
+    await expect.poll(async () => (await state(page)).rollCount).toBe(previous + 1);
+    await expect(page.locator("#crapsPhase")).toHaveAttribute("data-phase", "betting", { timeout: 10000 });
+    await expect(page.locator("#crapsDiceText")).toContainText(String(dice[0] + dice[1]));
+}
+
+async function balances(page, wealth, available, table) {
+    await expect(page.locator("#crapsBankroll")).toHaveText(format(wealth));
+    await expect(page.locator("#crapsAvailable")).toHaveText(format(available));
+    await expect(page.locator("#crapsTotalBet")).toHaveText(format(table));
+}
+
+test("come-out natural pays Pass and does not change the shooter", async ({ page }) => {
+    await add(page, "pass", 10);
+    await balances(page, 1000, 990, 10);
+    await roll(page, [3, 4]);
+    await balances(page, 1010, 1010, 0);
+    expect((await state(page)).point).toBeNull();
+    expect((await state(page)).lastRoll.sevenOut).toBe(false);
+    await expect(page.locator("#crapsShooter")).toHaveText("1");
+    await expect(page.locator("#crapsCall")).toContainText(/come-out/i);
+    await expect(page.locator("#crapsReasons")).toContainText(/pass.*win/i);
+    await expect(page.locator("#crapsHistory li")).toHaveCount(1);
+});
+
+test("come-out craps loses Pass while Don't Pass wins; bar 12 pushes", async ({ page }) => {
+    await add(page, "pass", 10);
+    await add(page, "dontPass", 10);
+    await roll(page, [1, 2]);
+    await balances(page, 1000, 1000, 0);
+    await expect(page.locator("#crapsReasons")).toContainText(/dontPass.*win|Don.t Pass.*win/i);
+    await add(page, "pass", 10);
+    await add(page, "dontPass", 10);
+    await roll(page, [6, 6]);
+    await balances(page, 990, 980, 10);
+    await expect(spot(page, "dontPass")).toHaveAttribute("data-stake", "10");
+    await expect(page.locator("#crapsReasons")).toContainText(/12.*push|push.*12/i);
+    expect((await state(page)).point).toBeNull();
+    await expect(page.locator("#crapsShooter")).toHaveText("1");
+});
+
+test("making a point pays true odds and keeps the shooter; seven-out changes shooter", async ({ page }) => {
+    await add(page, "pass", 10);
+    await roll(page, [3, 3]);
+    expect((await state(page)).point).toBe(6);
+    await expect(page.locator("#crapsPuck")).toHaveText("ON");
+    await add(page, "passOdds", 50);
+    await roll(page, [4, 2]);
+    await balances(page, 1070, 1070, 0);
+    await expect(page.locator("#crapsPuck")).toHaveText("OFF");
+    await expect(page.locator("#crapsCall")).toContainText(/same shooter/i);
+    await expect(page.locator("#crapsShooter")).toHaveText("1");
+    await add(page, "pass", 10);
+    await roll(page, [1, 4]);
+    await roll(page, [3, 4]);
+    await balances(page, 1060, 1060, 0);
+    await expect(page.locator("#crapsShooter")).toHaveText("2");
+    await expect(page.locator("#crapsCall")).toContainText(/seven out/i);
+    expect((await state(page)).lastRoll.sevenOut).toBe(true);
+    await expect(page.locator("#crapsHistory li")).toHaveCount(4);
+});
+
+test("travelled Come odds turn off on a new come-out while Don't Come odds work", async ({ page }) => {
+    await add(page, "pass", 10);
+    await roll(page, [2, 4]);
+    await add(page, "come", 10);
+    await add(page, "dontCome", 10);
+    await roll(page, [2, 3]);
+    await expect(spot(page, "come:5")).toHaveAttribute("data-stake", "10");
+    await expect(spot(page, "dontCome:5")).toHaveAttribute("data-stake", "10");
+    await add(page, "comeOdds:5", 40);
+    await add(page, "dontComeOdds:5", 60);
+    await expect(spot(page, "comeOdds:5")).toHaveAttribute("data-working", "true");
+    await roll(page, [3, 3]);
+    await balances(page, 1010, 890, 120);
+    await expect(spot(page, "come:5")).toHaveAttribute("data-working", "true");
+    await expect(spot(page, "comeOdds:5")).toHaveAttribute("data-working", "false");
+    await expect(spot(page, "dontComeOdds:5")).toHaveAttribute("data-working", "true");
+    await roll(page, [3, 4]);
+    await balances(page, 1050, 1050, 0);
+    await expect(page.locator("#crapsShooter")).toHaveText("1");
+    expect((await state(page)).lastRoll.sevenOut).toBe(false);
+    await expect(page.locator("#crapsReasons")).toContainText(/OFF.*come-out|come-out.*OFF/i);
+});
+
+test("old Come contract is paid before a new Come travels onto the same number", async ({ page }) => {
+    await add(page, "pass", 5);
+    await roll(page, [2, 4]);
+    await add(page, "come", 5);
+    await roll(page, [2, 3]);
+    await add(page, "come", 5);
+    await roll(page, [1, 4]);
+    await balances(page, 1005, 995, 10);
+    await expect(spot(page, "come:5")).toHaveAttribute("data-stake", "5");
+    expect((await state(page)).bets.come).toBeUndefined();
+    await expect(page.locator("#crapsReasons")).toContainText(/travels to 5|moves to 5/i);
+});
+
+test("a fresh Come wins on seven-out even when older contracts lose", async ({ page }) => {
+    await add(page, "pass", 10);
+    await roll(page, [2, 4]);
+    await add(page, "come", 10);
+    await roll(page, [2, 3]);
+    await add(page, "come", 10);
+    await roll(page, [3, 4]);
+    await balances(page, 990, 990, 0);
+    await expect(page.locator("#crapsShooter")).toHaveText("2");
+    expect((await state(page)).bets).toEqual({});
+    await expect(page.locator("#crapsReasons")).toContainText(/come.*win/i);
+});
+
+test("Place bets are off on come-out, pay profit and stay up when working", async ({ page }) => {
+    await add(page, "place:6", 6);
+    await add(page, "pass", 5);
+    await expect(spot(page, "place:6")).toHaveAttribute("data-working", "false");
+    await roll(page, [3, 3]);
+    await balances(page, 1000, 989, 11);
+    await expect(spot(page, "place:6")).toHaveAttribute("data-working", "true");
+    await roll(page, [4, 2]);
+    await balances(page, 1012, 1006, 6);
+    await expect(spot(page, "place:6")).toHaveAttribute("data-stake", "6");
+    await expect(spot(page, "place:6")).toHaveAttribute("data-working", "false");
+    await roll(page, [3, 4]);
+    await balances(page, 1012, 1006, 6);
+    await expect(page.locator("#crapsShooter")).toHaveText("1");
+});
+
+test("Field resolves for one roll with double payouts on 2 and 12", async ({ page }) => {
+    for (const dice of [[1, 1], [6, 6]]) {
+        const before = (await state(page)).bankroll;
+        await add(page, "field", 5);
+        await roll(page, dice);
+        expect((await state(page)).bankroll).toBe(before + 1000);
+        expect((await state(page)).bets.field).toBeUndefined();
+        await expect(page.locator("#crapsTotalBet")).toHaveText("$0.00");
+    }
+    await add(page, "field", 5);
+    await roll(page, [1, 4]);
+    await balances(page, 1015, 1015, 0);
+});
+
+test("illegal payout units and excessive odds are rejected without altering chips", async ({ page }) => {
+    await select(page, "place:6", 5);
+    const before = await state(page);
+    await page.locator("#crapsAdd").click();
+    expect(await state(page)).toEqual(before);
+    await expect(page.locator("#crapsStatus")).toContainText(/increment|unit/i);
+    await page.locator("#crapsUseUnit").click();
+    await expect(page.locator("#crapsBetAmount")).toHaveValue("6");
+    await page.locator("#crapsAdd").click();
+    await expect(spot(page, "place:6")).toHaveAttribute("data-stake", "6");
+    await add(page, "pass", 5);
+    await roll(page, [1, 4]);
+    await select(page, "passOdds", 22);
+    const established = await state(page);
+    await page.locator("#crapsAdd").click();
+    expect(await state(page)).toEqual(established);
+    await expect(page.locator("#crapsStatus")).toContainText(/exceed|limit/i);
+    await add(page, "passOdds", 20);
+    await expect(page.locator("#crapsAdd")).toBeDisabled();
+});
+
+test("established Pass stays locked while removable Don't Pass returns attached lay odds", async ({ page }) => {
+    await add(page, "pass", 10);
+    await add(page, "dontPass", 10);
+    await roll(page, [2, 4]);
+    await add(page, "passOdds", 50);
+    await add(page, "dontPassOdds", 60);
+    await select(page, "pass");
+    await expect(page.locator("#crapsRemove")).toBeDisabled();
+    await expect(page.locator("#crapsAdd")).toBeDisabled();
+    await select(page, "dontPass");
+    await page.locator("#crapsRemove").click();
+    await balances(page, 1000, 940, 60);
+    expect((await state(page)).bets).toEqual({ pass: 1000, passOdds: 5000 });
+    await select(page, "passOdds");
+    await page.locator("#crapsRemove").click();
+    await balances(page, 1000, 990, 10);
+});
+
+test("travelled Come stays locked while its odds and Don't Come contracts can come down", async ({ page }) => {
+    await add(page, "pass", 10);
+    await roll(page, [2, 4]);
+    await add(page, "come", 10);
+    await add(page, "dontCome", 10);
+    await roll(page, [2, 3]);
+    await add(page, "comeOdds:5", 40);
+    await add(page, "dontComeOdds:5", 60);
+    await select(page, "come:5");
+    await expect(page.locator("#crapsRemove")).toBeDisabled();
+    await select(page, "dontCome:5");
+    await page.locator("#crapsRemove").click();
+    expect((await state(page)).bets["dontComeOdds:5"]).toBeUndefined();
+    await balances(page, 1000, 940, 60);
+    await select(page, "comeOdds:5");
+    await page.locator("#crapsRemove").click();
+    await balances(page, 1000, 980, 20);
+    await expect(page.locator("#crapsClear")).toBeDisabled();
+    expect((await state(page)).bets).toEqual({ pass: 1000, "come:5": 1000 });
+});
+
+test("custom stakes and betting spots can be operated using the keyboard", async ({ page }) => {
+    await page.locator("#crapsBetAmount").fill("6");
+    await spot(page, "place:6").focus();
+    await page.keyboard.press("Enter");
+    await expect(spot(page, "place:6")).toHaveAttribute("data-stake", "6");
+    await expect(spot(page, "place:6")).toHaveAttribute("aria-pressed", "true");
+    await select(page, "place:8", 12);
+    await page.locator("#crapsAdd").focus();
+    await page.keyboard.press("Enter");
+    await expect(spot(page, "place:8")).toHaveAttribute("data-stake", "12");
+    await balances(page, 1000, 982, 18);
+});
+
+test("dice close betting and controls remain locked until settlement finishes", async ({ page }) => {
+    await add(page, "field", 5);
+    await page.locator("#crapsPace").selectOption("table");
+    await page.evaluate(() => window.__CRAPS_TEST__.setRolls([[6, 6]]));
+    const start = new Date();
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 1000));
+    await page.locator("#crapsRoll").click();
+    await expect(page.locator("#crapsPhase")).toHaveAttribute("data-phase", "closed");
+    for (const id of ["crapsRoll", "crapsBetSelect", "crapsBetAmount", "crapsAdd", "crapsRemove", "crapsReset", "crapsPace"]) await expect(page.locator(`#${id}`)).toBeDisabled();
+    for (const chip of await page.locator("[data-craps-chip]").all()) await expect(chip).toBeDisabled();
+    await page.clock.runFor(10000);
+    await expect(page.locator("#crapsPhase")).toHaveAttribute("data-phase", "betting", { timeout: 10000 });
+    await expect(page.locator("#crapsReset")).toBeEnabled();
+    await balances(page, 1010, 1010, 0);
+});
+
+test("reset starts a fresh practice table and a page reload does not save wagers", async ({ page }) => {
+    await add(page, "pass", 5);
+    await roll(page, [2, 4]);
+    await page.locator("#crapsReset").click();
+    expect(await state(page)).toMatchObject({ bankroll: 100000, point: null, bets: {}, rollCount: 0, shooterNumber: 1 });
+    await balances(page, 1000, 1000, 0);
+    await expect(page.locator("#crapsHistory li")).toHaveCount(0);
+    await add(page, "field", 25);
+    await page.reload();
+    await page.waitForFunction(() => Boolean(window.__CRAPS_TEST__));
+    await balances(page, 1000, 1000, 0);
+    expect((await state(page)).bets).toEqual({});
+});
+
+test("Craps and Baccarat navigation preserves the table and blackjack starts tracking only when visited", async ({ page }) => {
+    await add(page, "pass", 10);
+    await roll(page, [2, 4]);
+    const saved = await state(page);
+    await page.locator('[data-placeholder-content="craps"] .casino-game-nav a[href="/casino-games"]').click();
+    await expect(page.locator("#baccaratHeading")).toBeVisible();
+    await page.locator('[data-placeholder-content="casino-games"] .casino-game-nav a[href="/casino-games/craps"]').click();
+    await expect(page.locator("#crapsHeading")).toBeVisible();
+    expect(await state(page)).toEqual(saved);
+    expect(page.crapsWrites).toEqual([]);
+    page.allowBlackjackTracking = true;
+    await page.locator('[data-placeholder-content="craps"] .casino-game-nav a[href="/"]').click();
+    await expect(page.locator("#newGameBtn")).toBeVisible();
+    await expect.poll(() => page.crapsWrites.filter(path => path === "/api/sessions").length).toBe(1);
+    await page.locator("#newGameBtn").click();
+    const cards = await page.locator("#playerHandsUI").textContent();
+    const bankroll = await page.locator("#bankrollAmt").textContent();
+    await page.locator('.account-nav a[href="/casino-games"]').click();
+    await page.locator('[data-placeholder-content="casino-games"] .casino-game-nav a[href="/casino-games/craps"]').click();
+    expect(await state(page)).toEqual(saved);
+    await page.locator('[data-placeholder-content="craps"] .casino-game-nav a[href="/"]').click();
+    await expect(page.locator("#playerHandsUI")).toHaveText(cards);
+    await expect(page.locator("#bankrollAmt")).toHaveText(bankroll);
+    expect(page.crapsWrites.filter(path => path === "/api/sessions")).toHaveLength(1);
+});
+
+test("signed-in Craps also avoids account gameplay writes", async ({ page }) => {
+    await page.route("**/api/auth/me", request => request.fulfill({ json: { user: { displayName: "Dice learner", email: "dice@example.test" } } }));
+    await page.reload();
+    await expect(page.locator("#accountName")).toHaveText("Dice learner");
+    await page.waitForFunction(() => Boolean(window.__CRAPS_TEST__));
+    await page.locator("#crapsPace").selectOption("quick");
+    await add(page, "pass", 5);
+    await roll(page, [5, 6]);
+    await balances(page, 1005, 1005, 0);
+});
+
+test("Craps route has readable rules and canonical metadata without JavaScript", async ({ browser }, testInfo) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: testInfo.project.use.viewport });
+    try {
+        const page = await context.newPage();
+        await page.goto(new URL(route, testInfo.project.use.baseURL || "http://127.0.0.1:3101").href);
+        await expect(page).toHaveTitle(/Craps Practice Table/);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://blackjack-trainer.co/casino-games/craps");
+        await expect(page.locator("#crapsHeading")).toBeVisible();
+        await expect(page.locator("#crapsRules")).toContainText("Don’t Pass");
+        await expect(page.locator("#crapsRules")).toContainText(/bar.?12/i);
+        await expect(page.locator("#gamePage")).toBeHidden();
+    } finally { await context.close(); }
+});
+
+test("the full table and final dice fit a 320-pixel phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await add(page, "pass", 5);
+    await roll(page, [2, 4]);
+    await expect(page.locator("#crapsDiceText")).toContainText("6");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const table = await page.locator("#crapsTable").boundingBox();
+    for (const id of ["crapsDie1", "crapsDie2"]) {
+        const die = await page.locator(`#${id}`).boundingBox();
+        expect(die.x).toBeGreaterThanOrEqual(table.x);
+        expect(die.x + die.width).toBeLessThanOrEqual(table.x + table.width);
+    }
+});
+
+async function dragChip(page, dollars, key, touch) {
+    const chip = page.locator(`[data-craps-chip="${dollars}"]`);
+    await chip.scrollIntoViewIfNeeded();
+    const start = await chip.boundingBox(), end = await spot(page, key).boundingBox();
+    const from = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+    const to = { x: end.x + end.width / 2, y: end.y + end.height / 2 };
+    if (touch) {
+        const session = await page.context().newCDPSession(page);
+        try {
+            await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...from, id: 1 }] });
+            for (let step = 1; step <= 8; step++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (to.x - from.x) * step / 8, y: from.y + (to.y - from.y) * step / 8, id: 1 }] });
+            await expect(spot(page, key)).toHaveClass(/craps-drop-target/);
+            await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } finally { await session.detach(); }
+    } else {
+        await page.mouse.move(from.x, from.y); await page.mouse.down();
+        await page.mouse.move(to.x, to.y, { steps: 8 });
+        await expect(spot(page, key)).toHaveClass(/craps-drop-target/);
+        await page.mouse.up();
+    }
+    await expect(page.locator('.craps-drag-chip, .craps-drop-target')).toHaveCount(0);
+}
+
+test('chip dragging and double gestures update only the chosen wager', async ({ page }, testInfo) => {
+    await dragChip(page, 25, 'pass', testInfo.project.use.hasTouch);
+    await dragChip(page, 5, 'dontPass', testInfo.project.use.hasTouch);
+    expect((await state(page)).bets).toEqual({ pass: 2500, dontPass: 500 });
+    if (testInfo.project.use.hasTouch) {
+        await spot(page, 'pass').scrollIntoViewIfNeeded();
+        const box = await spot(page, 'pass').boundingBox();
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    } else await spot(page, 'pass').dblclick();
+    await page.waitForTimeout(600);
+    expect((await state(page)).bets).toEqual({ pass: 5000, dontPass: 500 });
+    await balances(page, 1000, 945, 55);
+    await page.locator('#crapsUndo').click();
+    expect((await state(page)).bets).toEqual({ pass: 2500, dontPass: 500 });
+});
+
+test('cancelled chip drags and off-table drops preserve all wagers', async ({ page }) => {
+    await add(page, 'pass', 10);
+    const chip = page.locator('[data-craps-chip="5"]');
+    for (const cancel of ['escape', 'pointercancel', 'outside']) {
+        await chip.scrollIntoViewIfNeeded();
+        const start = await chip.boundingBox(), target = await spot(page, 'dontPass').boundingBox();
+        const x = start.x + start.width / 2, y = start.y + start.height / 2;
+        await page.mouse.move(x, y); await page.mouse.down();
+        await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+        await expect(page.locator('.craps-drag-chip')).toHaveCount(1);
+        if (cancel === 'escape') await page.keyboard.press('Escape');
+        else if (cancel === 'pointercancel') await chip.dispatchEvent('pointercancel', { pointerId: 1, pointerType: 'mouse', isPrimary: true });
+        else await page.mouse.move(2, 2, { steps: 3 });
+        if (cancel !== 'outside') await page.mouse.move(x, y, { steps: 3 });
+        await page.mouse.up();
+        await expect(page.locator('.craps-drag-chip, .craps-drop-target')).toHaveCount(0);
+        expect((await state(page)).bets).toEqual({ pass: 1000 });
+    }
+    await balances(page, 1000, 990, 10);
+});
+
+test('the outcome names the roll, leaves the dice visible and cannot intercept another roll', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await add(page, 'pass', 10);
+    await roll(page, [3, 4]);
+    await expect(page.locator('#crapsOutcomeTitle')).toHaveText('Rolled 7');
+    await expect(page.locator('#crapsOutcomeNet')).toContainText('+$10.00 net');
+    await expect(page.locator('#crapsOutcome')).toHaveCSS('pointer-events', 'none');
+    await expect(page.locator('#crapsOutcome')).toHaveAttribute('aria-hidden', 'true');
+    const banner = await page.locator('#crapsOutcome').boundingBox();
+    for (const id of ['crapsDie1', 'crapsDie2', 'crapsRollAgain']) {
+        const box = await page.locator(`#${id}`).boundingBox();
+        expect(banner.y).toBeGreaterThanOrEqual(box.y + box.height);
+    }
+    await page.evaluate(() => window.__CRAPS_TEST__.setRolls([[3, 3]]));
+    await page.locator('#crapsRollAgain').click();
+    await expect(page.locator('#crapsOutcome')).toBeHidden();
+    await expect(page.locator('#crapsOutcomeTitle')).toHaveText('Point 6 ON');
+    await expect(page.locator('#crapsRollAgain')).toBeEnabled();
+});
