@@ -17,7 +17,7 @@ function showSitePage(pageName) {
     document.getElementById(`${pageName}Heading`)?.focus();
 
     navButtons.forEach((button) => {
-        if (button.dataset.placeholderPage === pageName) {
+        if (button.dataset.placeholderPage === pageName || (pageName === "craps" && button.dataset.placeholderPage === "casino-games")) {
             button.setAttribute("aria-current", "page");
         } else {
             button.removeAttribute("aria-current");
@@ -33,8 +33,8 @@ document.getElementById("startTrainingBtn")?.addEventListener("click", () => {
     document.getElementById("newGameBtn")?.click();
 });
 
-const initialPage = location.pathname.split("/")[1];
-if (["learn", "glossary", "charts", "privacy", "simulation", "strategies", "counting", "casino-games"].includes(initialPage)) showSitePage(initialPage);
+const initialPage = location.pathname === "/casino-games/craps" ? "craps" : location.pathname.split("/")[1];
+if (["learn", "glossary", "charts", "privacy", "simulation", "strategies", "counting", "casino-games", "craps"].includes(initialPage)) showSitePage(initialPage);
 
 // Keep an active training round while giving each public view a crawlable URL.
 async function navigatePublicPage(path, push = true) {
@@ -52,7 +52,7 @@ async function navigatePublicPage(path, push = true) {
             const attribute = selector.startsWith('link') ? 'href' : 'content';
             target.setAttribute(attribute, source.getAttribute(attribute));
         }
-        const section = pagePath.split("/")[1] || "practice";
+        const section = pagePath === "/casino-games/craps" ? "craps" : pagePath.split("/")[1] || "practice";
         document.querySelectorAll('.topic-view, .topic-index, [data-related-topics], .breadcrumbs, #breadcrumbData, .learning-intro').forEach(view => view.remove());
         const sourceBreadcrumbs = html.querySelector('.breadcrumbs');
         if (sourceBreadcrumbs) document.getElementById(`${section}Heading`).before(sourceBreadcrumbs);
@@ -81,7 +81,7 @@ async function navigatePublicPage(path, push = true) {
 document.addEventListener("click", event => {
     if (event.defaultPrevented) return;
     const link = event.target.closest('a');
-    if (!link || !/^\/(?:$|casino-games$|privacy(?:#cookie-settings)?$|(?:learn|glossary|charts|simulation|strategies|counting)(?:\/[a-z0-9-]+)?$)/.test(link.getAttribute("href") || "")) return;
+    if (!link || !/^\/(?:$|casino-games(?:\/craps)?$|privacy(?:#cookie-settings)?$|(?:learn|glossary|charts|simulation|strategies|counting)(?:\/[a-z0-9-]+)?$)/.test(link.getAttribute("href") || "")) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     navigatePublicPage(link.getAttribute("href"));
