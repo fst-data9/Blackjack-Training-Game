@@ -349,6 +349,7 @@ test("Craps route has readable rules and canonical metadata without JavaScript",
 
 test("the full table and final dice fit a 320-pixel phone", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
+    await expect(page.locator('[data-placeholder-content="craps"] .casino-game-nav a[href="/casino-games/craps"] svg')).toBeVisible();
     await add(page, "pass", 5);
     await roll(page, [2, 4]);
     await expect(page.locator("#crapsDiceText")).toContainText("6");

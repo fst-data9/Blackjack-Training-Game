@@ -305,7 +305,8 @@ practice table's interaction setting rather than a universal mini-baccarat rule.
 - [x] Add a matching Craps table with animated dice, point puck, chip dragging, double-click/tap, keyboard wager controls, roll history and automatic rule explanations.
 - [x] Implement integer-cent Pass/Don't Pass, Come/Don't Come, true odds, Place and Field settlements, contract removal rules, working/OFF defaults and shooter changes. Document this table's bar-12, double-Field and 3×/4×/5× odds choices.
 - [x] Pass 39 combined casino engine/scoreboard/wager tests, the 1,000-round blackjack simulation, backend checks and new-script syntax checks.
-- [ ] Complete desktop/mobile browser regressions and visual review, required PR checks, dev deployment and live verification.
+- [x] Complete 62 focused desktop/mobile regressions after correcting narrow casino-tab overflow; inspect final tables at 1440, 900, 390 and 320 pixels. The broader local run passed 349 checks; its three failures passed after the narrow-screen fixes. Replace the new dice glyph with a platform-independent vector icon.
+- [ ] Complete the full browser suite and required PR checks on the final commit, merge PR #100 into dev, deploy and verify the live tables.
 
 Craps is page-memory practice only. It does not write hands, wagers or statistics
 to accounts. Proposition, hardway, buy and hop bets are outside this version.
