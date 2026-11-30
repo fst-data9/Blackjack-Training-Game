@@ -327,7 +327,7 @@ test("a six-card deal stays inside a narrow phone table", async ({ page }) => {
     await finish(page);
     await expect(page.locator('.baccarat-card')).toHaveCount(6);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const table = await page.locator('.baccarat-felt').boundingBox();
+    const table = await page.locator('[data-placeholder-content="casino-games"] .baccarat-felt').boundingBox();
     for (const card of await page.locator('.baccarat-card').all()) {
         const box = await card.boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(table.x);

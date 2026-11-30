@@ -1,0 +1,76 @@
+.craps-play-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 22px; align-items: start; }
+.craps-table-column, .craps-side { min-width: 0; }
+.craps-page *, .craps-page *::before, .craps-page *::after { box-sizing: border-box; }
+.craps-page :is(button, input, select):focus-visible { outline: 3px solid #f1d797; outline-offset: 3px; }
+.craps-page button { min-height: 44px; margin: 0; font-family: inherit; cursor: pointer; }
+.craps-page button:disabled { opacity: .45; cursor: default; }
+.craps-felt { padding: 25px 20px 38px; }
+.craps-felt .baccarat-table-top { min-height: 36px; }
+.craps-felt .baccarat-dealer-rack { position: relative; top: auto; left: auto; transform: none; width: fit-content; margin: 0 auto 12px; }
+.craps-felt .baccarat-table-brand { margin-top: 12px; font-size: 1.25rem; letter-spacing: .25em; }
+.craps-felt .baccarat-table-brand small { display: block; margin-top: 6px; font-size: .48rem; letter-spacing: .1em; }
+#crapsPuckDock { position: relative; display: inline-block; width: 40px; height: 38px; }
+.craps-puck { position: absolute; z-index: 2; top: 1px; right: 2px; display: grid; place-items: center; width: 35px; height: 35px; border: 3px solid #d9d7c5; border-radius: 50%; background: #14242c; color: #eee9ce; box-shadow: 0 3px 6px #001f2890; font: 800 .58rem system-ui, sans-serif; letter-spacing: 0; pointer-events: none; }
+.craps-puck[data-on="true"] { background: #efe9d0; color: #173944; border-color: #fff9df; }
+.craps-dice-area { position: relative; margin: 10px auto 0; padding-bottom: 105px; text-align: center; }
+.craps-dice-stage { display: flex; align-items: center; justify-content: center; gap: 55px; min-height: 122px; padding-top: 12px; perspective: 650px; }
+.craps-die { --dice-size: 62px; position: relative; width: var(--dice-size); height: var(--dice-size); perspective: 500px; }
+.craps-die::after { content: ''; position: absolute; left: -8px; right: -8px; bottom: -25px; height: 17px; border-radius: 50%; background: #001e35a0; filter: blur(6px); }
+.craps-cube { position: relative; z-index: 1; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--dice-x, -12deg)) rotateY(var(--dice-y, -18deg)); transition: transform 260ms ease-out; }
+.craps-die-face { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5px; padding: 10px; border: 2px solid #f8f0d7; border-radius: 9px; background: linear-gradient(135deg, #fff9e9, #d8d3c6); backface-visibility: hidden; box-shadow: inset 0 0 8px #a99d842e; }
+.craps-die-face i { min-width: 0; min-height: 0; }
+.craps-die-face .pip { display: block; border-radius: 50%; background: #1b3340; box-shadow: inset 0 1px 2px #001622; }
+.craps-die-face.face-1 { transform: translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-6 { transform: rotateY(180deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-3 { transform: rotateY(90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-4 { transform: rotateY(-90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-2 { transform: rotateX(90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-5 { transform: rotateX(-90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die.is-rolling .craps-cube { animation: craps-tumble 650ms linear infinite; }
+.craps-die.is-rolling:nth-child(2) .craps-cube { animation-direction: reverse; animation-duration: 570ms; }
+#crapsDiceText { min-height: 24px; margin: 15px 0 8px; color: #e8dbac; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.craps-roll-again { padding: 10px 24px; border: 1px solid #ecd6a0; border-radius: 8px; background: linear-gradient(120deg, #edd6a0, #d3af67); color: #193b27; font-size: .8rem; font-weight: 800; }
+.craps-call { min-height: 38px; margin: 15px auto 18px; color: #e6d9b1; text-align: center; line-height: 1.6; font-size: .76rem; }
+.craps-outcome { position: absolute; z-index: 4; left: 50%; bottom: 0; translate: -50% 0; width: min(310px, 95%); padding: 13px; border: 2px solid #d5c38d; border-radius: 12px; background: #082e3dee; color: #e8e6cb; box-shadow: 0 10px 20px #001b2a80; pointer-events: none; animation: craps-result 5s ease both; }
+.craps-outcome > span { display: block; font-size: .66rem; line-height: 1.6; }.craps-outcome > span:first-child { letter-spacing: .1em; text-transform: uppercase; color: #b8cabc; font-size: .52rem; }.craps-outcome strong { display: block; margin: 4px; font-size: 1.35rem; color: #f1dda5; }.craps-outcome[data-net="win"] #crapsOutcomeNet { color: #a7e2b2; }.craps-outcome[data-net="lose"] #crapsOutcomeNet { color: #ffb7a7; }
+.craps-layout { border: 1px solid #e2deba; border-radius: 5px 5px 32px 32px; overflow: hidden; }
+.craps-number-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.craps-number { min-width: 0; border-right: 1px solid #d8dbbbaa; background: #114f5d60; }
+.craps-number:last-child { border-right: 0; }.craps-number[data-point="true"] { background: #c9c27a24; box-shadow: inset 0 0 0 1px #e6d39b; }
+.craps-number-heading { position: relative; display: grid; place-items: center; min-height: 47px; color: #e9d998; font: 700 1.7rem Georgia, serif; }.craps-number-heading .craps-puck { width: 28px; height: 28px; top: 2px; right: 1px; font-size: .48rem; }
+.craps-page .craps-spot { position: relative; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 5px; width: 100%; min-height: 80px; padding: 10px 8px; border: 1px solid #d8dbbba0; border-radius: 0; background: #0d455580; color: #e5dfbc; box-shadow: none; font-size: .72rem; line-height: 1.4; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.craps-spot strong { color: inherit; letter-spacing: .07em; font: 700 1.1rem Georgia, serif; }.craps-spot small { color: #d0d7b9; font-size: .55rem; }.craps-spot > span { letter-spacing: .06em; font-weight: 750; }
+.craps-page .craps-spot:hover:not(:disabled), .craps-page .craps-spot[aria-pressed="true"] { background: #9cbaac24; border-color: #f2d79b; box-shadow: inset 0 0 0 1px #e1d29a80; }
+.craps-page .craps-spot[data-unavailable="true"] { color: #9bb6b5; }.craps-page .craps-spot[data-placed="true"] { padding-bottom: 43px; }
+.craps-spot[data-placed="true"]::after { content: attr(data-stake); position: absolute; bottom: 6px; left: 50%; translate: -50% 0; display: grid; place-items: center; width: 29px; height: 29px; border: 3px dashed #e5e5c3; border-radius: 50%; background: #347c5e; color: #fff5ce; box-shadow: 0 3px 4px #001e29; font-size: .57rem; font-weight: 800; pointer-events: none; }
+.craps-spot[data-placed="true"][data-working="false"]::after { background: #52666b; opacity: .75; }
+.craps-spot[data-placed="true"][data-working="false"]::before { content: 'OFF'; position: absolute; bottom: 14px; right: 3px; font-size: .44rem; color: #f1dab0; }
+.craps-place { border-inline: 0 !important; }.craps-travelled { display: grid; min-width: 0; }.craps-page .craps-contract { min-height: 52px; padding-inline: 3px; font-size: .56rem; }
+.craps-come-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }.craps-come strong { font-size: 1.65rem; letter-spacing: .2em; color: #f2d58b; }.craps-page .craps-dont { color: #f3adab; }.craps-page .craps-field { min-height: 100px; }.craps-field > span { font: 700 clamp(.82rem, 2vw, 1.15rem) Georgia, serif; letter-spacing: .04em; white-space: nowrap; }.craps-field > strong { letter-spacing: .2em; }
+.craps-line { display: grid; grid-template-columns: minmax(0, 3fr) minmax(85px, 1fr); }.craps-line .craps-odds { background: #062e4070; font-size: .6rem; }.craps-pass-line { border-radius: 0 0 30px 30px; overflow: hidden; }.craps-pass-line strong { color: #f1d797; }
+.craps-rail { margin-top: 22px; }.craps-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 18px 0; }
+.craps-chips button { flex: 0 0 46px; width: 46px; height: 46px; padding: 0; border: 4px dashed #d5d9c285; border-radius: 50%; background: #284d5d; color: #f6eed7; box-shadow: 0 0 0 2px #284d5d, inset 0 0 0 1px #b9d1ce70, 0 3px 5px #00190c80; font-size: .7rem; font-weight: 800; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.craps-chips button:nth-child(2) { background: #386d49; }.craps-chips button:nth-child(3) { background: #843e3e; }.craps-chips button:nth-child(4) { background: #514763; }.craps-chips button[aria-pressed="true"] { outline: 2px solid #efdb9a; outline-offset: 3px; }
+.craps-bet-editor { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; }
+.craps-page label { display: flex; flex-direction: column; gap: 7px; color: #bacfc5; font-size: .68rem; }
+.craps-page input, .craps-page select { min-width: 0; min-height: 44px; width: 100%; padding: 9px; border: 1px solid #b8c6b780; border-radius: 7px; background: #062f3e; color: #f3e2b5; font: .8rem system-ui, sans-serif; }
+.craps-page :is(#crapsAdd, #crapsRemove, #crapsUndo, #crapsClear, #crapsReset, #crapsUseUnit) { min-height: 44px; padding: 9px; border: 1px solid #b6c4b280; border-radius: 7px; background: #0a3542; color: #e8dbb1; font: 650 .69rem system-ui, sans-serif; }
+.craps-page #crapsAdd, .craps-page #crapsRoll { border-color: #e8d09a; background: linear-gradient(120deg, #edd6a0, #d3af67); color: #193b27; font-weight: 800; }
+.craps-bet-help { margin: 14px 0 4px; color: #c2d2c3; font-size: .65rem; line-height: 1.7; }.craps-page #crapsUseUnit { display: block; margin: 8px auto 16px; }
+.craps-roll-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; margin-top: 12px; }.craps-page #crapsRoll { min-height: 48px; padding: 10px; border: 1px solid #e8d09a; border-radius: 7px; font-size: .83rem; }.craps-page #crapsReset { grid-column: 1 / -1; }
+.craps-available { margin: 18px 0 9px; color: #bcd0c4; font-size: .68rem; text-align: center; }.craps-available strong { margin-left: 10px; color: #f0dda8; font-size: 1rem; }.craps-rail-note { margin: 0; color: #b5cabc; text-align: center; font-size: .6rem; line-height: 1.7; }
+.craps-page #crapsStatus { margin-top: 16px; padding: 14px 16px; border: 1px solid #99b39b66; border-radius: 10px; background: #0b3541; color: #e1e3ca; line-height: 1.7; font-size: .78rem; }
+.craps-side { display: flex; flex-direction: column; gap: 16px; }.craps-side > section, .craps-explanation { min-width: 0; padding: 20px; border: 1px solid #92a78a60; border-radius: 12px; background: #0b3541; }
+.craps-side h3, .craps-explanation h3 { margin: 6px 0 12px; color: #ead8aa; font-size: .9rem; }.craps-side p, .craps-side li, .craps-explanation li { color: #bcd0c0; font-size: .74rem; line-height: 1.8; overflow-wrap: anywhere; }.craps-side ul, .craps-side ol, .craps-explanation ol { margin: 0; padding-left: 18px; }.craps-working { padding-top: 12px; border-top: 1px solid #bed1ad30; font-size: .64rem !important; }
+.craps-explanation { margin-top: 16px; }.craps-explanation li + li { margin-top: 6px; }.craps-history ol { max-height: 360px; overflow-y: auto; }.craps-history li + li { margin-top: 6px; }
+.craps-rules { margin-top: 38px; padding-top: 28px; border-top: 1px solid #a0b18d50; }.craps-rules h2 { color: #edddb5; font: 400 1.8rem Georgia, serif; }.craps-rules h3 { color: #dfd6b7; font-size: .85rem; }.craps-rules p { color: #bbcebc; font-size: .77rem; line-height: 1.8; }.craps-rules a { color: #e7ce8c; }.craps-rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }.craps-rule-grid article { padding: 18px; border: 1px solid #829b784a; border-radius: 10px; background: #10372a; }
+.craps-payouts { width: 100%; border-collapse: collapse; margin: 22px 0; color: #c9d6be; font-size: .75rem; }.craps-payouts caption { text-align: left; margin-bottom: 10px; color: #afc2a6; font-size: .65rem; }.craps-payouts :is(th, td) { padding: 11px; border: 1px solid #829b785c; text-align: left; line-height: 1.6; overflow-wrap: anywhere; }.craps-payouts thead { background: #0a3026; color: #e9ddb4; }
+.craps-page .craps-spot.craps-drop-target { border-color: #ffe9af; background: #b5b56855; box-shadow: inset 0 0 0 2px #ffe9af; }
+.craps-drag-chip { position: fixed; z-index: 1200; display: grid; place-items: center; width: 48px; height: 48px; border: 4px dashed #eee6c7; border-radius: 50%; color: #fff4ce; font: 800 .8rem system-ui, sans-serif; pointer-events: none; user-select: none; box-shadow: 0 5px 12px #001b2a99; }
+@keyframes craps-tumble { 0% { transform: translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg); } 50% { transform: translateY(-18px) rotateX(180deg) rotateY(240deg) rotateZ(12deg); } 100% { transform: translateY(0) rotateX(360deg) rotateY(480deg) rotateZ(0deg); } }
+@keyframes craps-result { 0% { opacity: 0; transform: scale(.94); } 5%, 94% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@media (max-width: 950px) { .craps-play-layout { grid-template-columns: minmax(0, 1fr); }.craps-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }.craps-history { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .craps-felt { padding: 22px 13px 30px; }.craps-number-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }.craps-number:nth-child(3) { border-right: 0; }.craps-number:nth-child(-n+3) { border-bottom: 1px solid #d8dbbbaa; }.craps-number-heading { min-height: 42px; font-size: 1.5rem; }.craps-number-heading .craps-puck { width: 26px; height: 26px; }.craps-page .craps-spot { min-height: 70px; padding-inline: 5px; }.craps-page .craps-spot strong { font-size: .9rem; }.craps-spot small { font-size: .49rem; }.craps-come-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }.craps-line { grid-template-columns: minmax(0, 2fr) minmax(72px, 1fr); }.craps-field > span { font-size: .87rem; letter-spacing: 0; }.craps-field { gap: 8px !important; }.craps-bet-editor { grid-template-columns: minmax(0, 1fr); }.craps-bet-editor > button { min-width: 0; }.craps-chips { gap: 13px; }.craps-side { display: flex; }.craps-rule-grid { grid-template-columns: minmax(0, 1fr); }.craps-payouts :is(th, td) { padding: 8px; font-size: .65rem; }.craps-die { --dice-size: 56px; }.craps-die-face { padding: 9px; gap: 4px; }.craps-dice-stage { gap: 44px; }.craps-side > section, .craps-explanation { padding: 17px; } }
+@media (prefers-reduced-motion: reduce) { .craps-cube { transition: none; animation: none !important; }.craps-outcome { animation: none; } }
+
+.craps-field > span > b { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border: 1px solid currentColor; border-radius: 50%; font-size: .8em; }

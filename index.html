@@ -1168,6 +1168,8 @@
     </style>
     <link rel="stylesheet" href="learning-pages.css">
     <link rel="stylesheet" href="baccarat.css">
+    <link rel="stylesheet" href="blackjack-table.css">
+    <link rel="stylesheet" href="craps.css">
     <!-- Cloudflare Web Analytics -->
     <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6211a02f59cb43ce88b3a2e96b7572fa"}'></script>
     <!-- End Cloudflare Web Analytics -->
@@ -1202,8 +1204,17 @@
 
     </header>
 
-    <main id="gamePage">
-
+    <main id="gamePage" class="blackjack-page">
+    <section class="training-intro blackjack-intro" aria-labelledby="trainingIntroTitle">
+        <div><p class="baccarat-eyebrow">THE PRACTICE ROOM · BASIC STRATEGY</p><h2 id="trainingIntroTitle">Take a seat at the blackjack table.</h2><p>Free practice chips. No account needed. Sign in to keep your stats.</p></div>
+        <button id="startTrainingBtn" type="button">Deal a hand</button>
+    </section>
+    <section class="chart-stats blackjack-play-layout" aria-label="Blackjack table and training">
+        <div class="blackjack-table-column">
+            <section id="blackjackTable" class="blackjack-felt" aria-label="Blackjack practice table">
+                <div class="blackjack-dealer-rack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="blackjack-table-brand" aria-hidden="true">BLACKJACK <small>BLACKJACK PAYS 3 : 2 · DEALER STANDS ON ALL 17</small></div>
+                <div class="blackjack-card-area">
     <!-- The existing status region announces both summaries. This visual toast
          lets every click pass through and does not take keyboard focus. -->
     <div id="roundResult" class="round-result-toast" aria-hidden="true" hidden>
@@ -1222,31 +1233,13 @@
         <div id="roundResultStrategy" class="round-result-strategy"></div>
     </div>
 
-    <section class="training-intro" aria-labelledby="trainingIntroTitle">
-        <div>
-            <h2 id="trainingIntroTitle">No login Required ever! ♠️♥️</h2>
-            <p>Sign in to save stats.</p>
-        </div>
-        <button id="startTrainingBtn" type="button">Deal a hand</button>
-    </section>
 
-    <!-- Dealer -->
-    <div class="row">
-        <strong>Dealer:</strong>
-        <div id="dealerCards" class="cards hand"></div>
-        <div id="dealerTotal"></div>
-    </div>
-
-    <!-- Player Hands -->
-    <div class="row">
-        <strong>You:</strong>
-
-        <div id="playerHandsUI" class="hands">
-        </div>
-    </div>
-
+                    <section class="blackjack-dealer" aria-labelledby="blackjackDealerHeading"><div class="hand-header"><h3 id="blackjackDealerHeading">Dealer</h3><span id="dealerTotal"></span></div><div id="dealerCards" class="cards hand"></div></section>
+                    <section class="blackjack-player-seat" aria-labelledby="blackjackPlayerHeading"><h3 id="blackjackPlayerHeading">Your hand</h3><div id="playerHandsUI" class="hands"></div></section>
+                </div>
+                <div class="blackjack-seat-line" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
     <!-- Controls -->
-    <div class="row action-controls">
+    <div class="row action-controls blackjack-actions">
         <button id="newGameBtn">Deal</button>
         <button id="hitBtn" disabled>Hit</button>
         <button id="standBtn" disabled>Stand</button>
@@ -1259,7 +1252,7 @@
     </div>
 
     <!-- Bankroll -->
-    <div class="row" id="bankrollRow">
+    <div class="row blackjack-wager" id="bankrollRow">
         <strong>Bankroll:</strong> $<span id="bankrollAmt">1000</span>
         <span style="margin-left:12px;">
             <label for="betInput"><strong>Bet:</strong></label>
@@ -1268,9 +1261,8 @@
         <button id="resetBankrollBtn" type="button">Reset bankroll</button>
     </div>
 
-    <!-- Status -->
-    <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true">Click “Deal to Start New Game”.</div>
 
+                <div class="blackjack-chips" role="group" aria-label="Set blackjack practice bet"><button type="button" data-blackjack-chip="5">5</button><button type="button" data-blackjack-chip="25">25</button><button type="button" data-blackjack-chip="100">100</button><button type="button" data-blackjack-chip="500">500</button></div>
     <div class="deck-control">
         <label for="deckCountSelect">Decks in shoe</label>
         <select id="deckCountSelect" aria-describedby="deckHelp">
@@ -1290,12 +1282,17 @@
         </span>
     </div>
 
-    <div id="strategyLog" class="strategy-log"></div>
 
-    <section class="chart-stats">
-        <img src="images/basic_strategy.jpg" alt="Basic strategy chart" class="table-image" />
+                <p class="blackjack-table-rules">Six decks by default · late surrender · up to four split hands</p>
+            </section>
+    <!-- Status -->
+    <div id="status" class="status" role="status" aria-live="polite" aria-atomic="true">Click “Deal to Start New Game”.</div>
 
-        <aside class="stats-panel">
+
+        </div>
+        <aside class="blackjack-side" aria-label="Blackjack coaching and statistics">
+            <section class="blackjack-coach"><span class="baccarat-eyebrow">TABLE NOTES</span><h2>Your next decision</h2><p>Play your hand, then review why each action fits the trainer’s rules.</p><div id="strategyLog" class="strategy-log"></div><a class="blackjack-chart-link" href="/charts">Open interactive strategy charts ↗</a></section>
+        <section class="stats-panel">
             <div class="stats-header">
                 <h2 id="statsHeading">Training Stats</h2>
                 <div class="stats-tabs" role="tablist" aria-label="Statistics period">
@@ -1347,6 +1344,8 @@
                 </div>
             </div>
             <ol id="statsHistory" class="history-list"></ol>
+        </section>
+
         </aside>
     </section>
     </main>
@@ -1363,7 +1362,7 @@
     <main id="placeholderPages" hidden>
         <section class="casino-page" data-placeholder-content="casino-games" hidden aria-labelledby="casino-gamesHeading">
             <div class="casino-heading"><div><p class="baccarat-eyebrow">THE PRACTICE ROOM</p><h1 id="casino-gamesHeading" tabindex="-1">Casino Games</h1></div><span class="casino-free"><span aria-hidden="true">●</span> Free play. Real rules.</span></div>
-            <nav class="casino-game-nav" aria-label="Casino games"><a href="/">♠ Blackjack</a><a href="#baccaratTable" aria-current="page"><span aria-hidden="true">♦</span> Baccarat <span class="game-new">NEW</span></a></nav>
+            <nav class="casino-game-nav" aria-label="Casino games"><a href="/">♠ Blackjack</a><a href="/casino-games" aria-current="page"><span aria-hidden="true">♦</span> Baccarat</a><a href="/casino-games/craps"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2" y="2" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="6" cy="6" r="1.2"/><circle cx="14" cy="6" r="1.2"/><circle cx="10" cy="10" r="1.2"/><circle cx="6" cy="14" r="1.2"/><circle cx="14" cy="14" r="1.2"/></g></svg> Craps <span class="game-new">NEW</span></a></nav>
             <section id="baccaratTable" aria-labelledby="baccaratHeading">
                 <header class="baccarat-intro"><div><span class="baccarat-eyebrow">PUNTO BANCO · 8 DECKS · 5% BANKER COMMISSION</span><h2 id="baccaratHeading">Learn the rhythm of Baccarat.</h2><p class="baccarat-lead">Peel the cards. Read the totals. Know when the next card must come.</p></div><a class="baccarat-rules-link" href="#baccaratRulesHeading">Drawing rules <span aria-hidden="true">↗</span></a></header>
                 <div class="baccarat-session-stats" aria-label="Table session">
@@ -1453,6 +1452,46 @@
                     </table>
                 </div>
                 <article class="baccarat-payouts"><h3>Bets and payouts at this table</h3><p>Player wins pay 1:1. Banker wins pay 1:1 less 5% commission on the winnings (a $20 bet wins $19). Tie wins pay 8:1. Winning bets also return the stake. When the hands tie, Player and Banker bets are returned; a losing Tie bet loses its stake.</p><p>Squeezing changes only the reveal pace. It does not change the cards or the odds. Other baccarat variants may have different payouts.</p><p>Standard commission rules, checked 29 November 2026. Rules reference: <a href="https://www.mgmresorts.com/en/gamesense/guide-to-baccarat.html" target="_blank" rel="noopener noreferrer">MGM Resorts’ Guide to Baccarat</a>.</p></article>
+            </section>
+        </section>
+        <section class="casino-page craps-page" data-placeholder-content="craps" hidden aria-labelledby="crapsHeading">
+            <div class="casino-heading"><div><p class="baccarat-eyebrow">THE PRACTICE ROOM</p><h1 id="crapsHeading" tabindex="-1">Craps</h1></div><span class="casino-free">Free play. Real rules.</span></div>
+            <nav class="casino-game-nav" aria-label="Casino games"><a href="/">♠ Blackjack</a><a href="/casino-games">♦ Baccarat</a><a href="/casino-games/craps" aria-current="page"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2" y="2" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="6" cy="6" r="1.2"/><circle cx="14" cy="6" r="1.2"/><circle cx="10" cy="10" r="1.2"/><circle cx="6" cy="14" r="1.2"/><circle cx="14" cy="14" r="1.2"/></g></svg> Craps <span class="game-new">NEW</span></a></nav>
+            <header class="baccarat-intro"><div><span class="baccarat-eyebrow">TWO DICE · BAR 12 · 3× / 4× / 5× ODDS</span><h2>Find the point. Follow the roll.</h2><p class="baccarat-lead">Take your place at the rail. Watch the puck, roll the dice and learn what each wager is waiting for.</p></div><a class="baccarat-rules-link" href="#crapsRules">Table rules ↗</a></header>
+            <div class="baccarat-session-stats" aria-label="Craps session"><div><span>TOTAL CHIPS</span><strong id="crapsBankroll">$1,000.00</strong><small>available + on the table</small></div><div><span>ON THE TABLE</span><strong id="crapsTotalBet">$0.00</strong><small>all live wagers</small></div><div><span>SHOOTER</span><strong id="crapsShooter">1</strong><small>changes on seven-out</small></div><div><span>ROLLS</span><strong id="crapsRolls">0</strong><small>this visit</small></div></div>
+            <div class="craps-play-layout">
+                <div class="craps-table-column">
+                    <section id="crapsTable" class="baccarat-felt craps-felt" aria-label="Craps practice table">
+                        <div class="baccarat-table-top"><span>CRAPS · TABLE 02</span><span id="crapsPuckDock"><span id="crapsPuck" class="craps-puck" aria-hidden="true">OFF</span></span></div>
+                        <div class="baccarat-dealer-rack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                        <div class="baccarat-table-brand" aria-hidden="true">CRAPS <small>PASS LINE · COME · PLACE · FIELD</small></div>
+                        <p id="crapsPhase" class="baccarat-table-phase" role="status" aria-live="polite">Come-out roll · bets open</p>
+                        <div class="craps-dice-area"><div class="craps-dice-stage" aria-label="Dice"><div id="crapsDie1" class="craps-die" role="img" aria-label="First die: waiting"><div class="craps-cube"></div></div><div id="crapsDie2" class="craps-die" role="img" aria-label="Second die: waiting"><div class="craps-cube"></div></div></div><p id="crapsDiceText">Your dice are ready</p><button id="crapsRollAgain" class="craps-roll-again" type="button" disabled>Roll dice</button>
+                            <div id="crapsOutcome" class="craps-outcome" aria-hidden="true" hidden><span>Roll outcome</span><strong id="crapsOutcomeTitle"></strong><span id="crapsOutcomeNet"></span></div>
+                        </div>
+                        <p id="crapsCall" class="craps-call">Place your bets. The puck is OFF for the come-out.</p>
+                        <div class="craps-layout" role="group" aria-label="Craps betting layout">
+                            <div class="craps-number-row"><div class="craps-number" data-number="4"><div class="craps-number-heading"><strong>4</strong></div><button type="button" class="craps-spot craps-place" data-craps-bet="place:4" aria-describedby="crapsBetHelp"><span>PLACE</span><small>9 : 5 · $5 units</small></button><div class="craps-travelled" data-craps-contracts="4"></div></div><div class="craps-number" data-number="5"><div class="craps-number-heading"><strong>5</strong></div><button type="button" class="craps-spot craps-place" data-craps-bet="place:5" aria-describedby="crapsBetHelp"><span>PLACE</span><small>7 : 5 · $5 units</small></button><div class="craps-travelled" data-craps-contracts="5"></div></div><div class="craps-number" data-number="6"><div class="craps-number-heading"><strong>6</strong></div><button type="button" class="craps-spot craps-place" data-craps-bet="place:6" aria-describedby="crapsBetHelp"><span>PLACE</span><small>7 : 6 · $6 units</small></button><div class="craps-travelled" data-craps-contracts="6"></div></div><div class="craps-number" data-number="8"><div class="craps-number-heading"><strong>8</strong></div><button type="button" class="craps-spot craps-place" data-craps-bet="place:8" aria-describedby="crapsBetHelp"><span>PLACE</span><small>7 : 6 · $6 units</small></button><div class="craps-travelled" data-craps-contracts="8"></div></div><div class="craps-number" data-number="9"><div class="craps-number-heading"><strong>9</strong></div><button type="button" class="craps-spot craps-place" data-craps-bet="place:9" aria-describedby="crapsBetHelp"><span>PLACE</span><small>7 : 5 · $5 units</small></button><div class="craps-travelled" data-craps-contracts="9"></div></div><div class="craps-number" data-number="10"><div class="craps-number-heading"><strong>10</strong></div><button type="button" class="craps-spot craps-place" data-craps-bet="place:10" aria-describedby="crapsBetHelp"><span>PLACE</span><small>9 : 5 · $5 units</small></button><div class="craps-travelled" data-craps-contracts="10"></div></div></div>
+                            <div class="craps-come-row"><button type="button" class="craps-spot craps-come" data-craps-bet="come" aria-describedby="crapsBetHelp"><strong>COME</strong><small>7 / 11 win · 2 / 3 / 12 lose</small></button><button type="button" class="craps-spot craps-dont" data-craps-bet="dontCome" aria-describedby="crapsBetHelp"><strong>DON’T COME</strong><small>BAR 12</small></button></div>
+                            <button type="button" class="craps-spot craps-field" data-craps-bet="field" aria-describedby="crapsBetHelp"><strong>FIELD</strong><span><b>2</b>　3　4　9　10　11　<b>12</b></span><small>One roll · double on 2 and 12</small></button>
+                            <div class="craps-line"><button type="button" class="craps-spot craps-dont" data-craps-bet="dontPass" aria-describedby="crapsBetHelp"><strong>DON’T PASS</strong><small>BAR 12 · pays 1 : 1</small></button><button type="button" class="craps-spot craps-odds" data-craps-bet="dontPassOdds" aria-describedby="crapsBetHelp"><span>LAY ODDS</span><small>Point required</small></button></div>
+                            <div class="craps-line craps-pass-line"><button type="button" class="craps-spot" data-craps-bet="pass" aria-describedby="crapsBetHelp"><strong>PASS LINE</strong><small>Pays 1 : 1 · make the point before 7</small></button><button type="button" class="craps-spot craps-odds" data-craps-bet="passOdds" aria-describedby="crapsBetHelp"><span>TAKE ODDS</span><small>Point required</small></button></div>
+                        </div>
+                        <div class="craps-rail"><div class="craps-chips" role="group" aria-label="Select or drag craps chips"><button type="button" data-craps-chip="1">1</button><button type="button" data-craps-chip="5" aria-pressed="true">5</button><button type="button" data-craps-chip="25">25</button><button type="button" data-craps-chip="100">100</button></div>
+                            <div class="craps-bet-editor"><label>Betting spot<select id="crapsBetSelect"><option value="pass">Pass line</option><option value="dontPass">Don’t Pass</option><option value="come">Come</option><option value="dontCome">Don’t Come</option><option value="field">Field</option><option value="passOdds">Pass odds</option><option value="dontPassOdds">Don’t Pass odds</option><option value="place:4">Place 4</option><option value="place:5">Place 5</option><option value="place:6">Place 6</option><option value="place:8">Place 8</option><option value="place:9">Place 9</option><option value="place:10">Place 10</option></select></label><label>Chip / custom amount<input id="crapsBetAmount" type="number" min="1" step="1" value="5"></label><button id="crapsAdd" type="button">Add chips</button><button id="crapsRemove" type="button" disabled>Take selected bet down</button></div>
+                            <p id="crapsBetHelp" class="craps-bet-help">Pass line: win on 7 or 11 on the come-out, otherwise make your point before seven-out.</p><button id="crapsUseUnit" class="craps-unit" type="button">Use this bet’s unit</button>
+                            <div class="craps-roll-controls"><button id="crapsRoll" type="button" disabled>Roll dice</button><label>Roll pace<select id="crapsPace"><option value="table">Table pace</option><option value="quick">Quick</option></select></label><button id="crapsUndo" type="button" disabled>Undo chips</button><button id="crapsClear" type="button" disabled>Clear removable bets</button><button id="crapsReset" type="button">Reset practice table</button></div>
+                            <p class="craps-available">Available chips <strong id="crapsAvailable">$1,000.00</strong></p><p class="craps-rail-note">Tap a spot or drag a chip to add a wager. Double-click or tap twice to double a placed bet. Bets lock while the dice are out. Contract bets stay until decided.</p>
+                        </div>
+                    </section>
+                    <p id="crapsStatus" class="status" role="status" aria-live="polite" aria-atomic="true">Choose a chip and a betting spot, or watch a practice roll.</p>
+                    <section class="craps-explanation" aria-labelledby="crapsExplainHeading"><h3 id="crapsExplainHeading">The roll, explained</h3><ol id="crapsReasons"><li>With the puck OFF, the next throw is a come-out roll.</li></ol></section>
+                </div>
+                <aside class="craps-side"><section class="craps-notes"><span class="baccarat-eyebrow">TABLE NOTES</span><h3 id="crapsNotesTitle">Start at the Pass line</h3><p id="crapsNotes">A 7 or 11 wins on the come-out. A 2, 3 or 12 loses. Any other total sets the point; then make that number before a 7.</p><p class="craps-working">Place bets and Come odds are OFF on the come-out. Travelling Come/Don’t Come contracts and Don’t Come odds keep working.</p></section><section class="craps-active"><h3>Chips on the layout</h3><ul id="crapsBets"><li>No bets placed yet.</li></ul></section><section class="craps-history"><h3>Recent rolls</h3><ol id="crapsHistory"></ol><p id="crapsHistoryEmpty">The first throw starts the record. Past rolls do not predict the next throw.</p></section></aside>
+            </div>
+            <section id="crapsRules" class="craps-rules"><h2>Follow the puck and the point</h2><div class="craps-rule-grid"><article><h3>1. Come-out · puck OFF</h3><p>Pass wins on 7/11 and loses on 2/3/12. Don’t Pass wins on 2/3, loses on 7/11 and pushes on 12. A 4, 5, 6, 8, 9 or 10 becomes the point.</p></article><article><h3>2. Point · puck ON</h3><p>The Pass contract wins if the point repeats before 7; Don’t Pass wins on 7 first. Making the point keeps the same shooter and starts another come-out. Seven-out passes the dice to a new shooter.</p></article><article><h3>3. Come contracts</h3><p>Once a table point exists, Come/Don’t Come start their own come-out-style decision. A box number moves that wager to its own number. Old contracts resolve before a new Come wager travels to the same number.</p></article><article><h3>4. Odds and working bets</h3><p>Take true odds behind a Pass/Come contract: 2:1 on 4/10, 3:2 on 5/9, 6:5 on 6/8. Lay odds behind Don’t contracts pays the reverse ratios. Take limits are 3×/4×/5× the flat; lay limits are 6×. Place bets and Come odds are OFF on come-out rolls; other live bets work.</p></article></div>
+                <table class="craps-payouts"><caption>Selected table payouts · profit, plus return of decided winning stakes</caption><thead><tr><th>Bet</th><th>Wins on</th><th>Profit payout</th></tr></thead><tbody><tr><th>Pass / Don’t Pass / Come / Don’t Come</th><td>The contract’s winning decision</td><td>1 : 1</td></tr><tr><th>Place 4 or 10</th><td>Its number before 7 while working</td><td>9 : 5 · $5 units</td></tr><tr><th>Place 5 or 9</th><td>Its number before 7 while working</td><td>7 : 5 · $5 units</td></tr><tr><th>Place 6 or 8</th><td>Its number before 7 while working</td><td>7 : 6 · $6 units</td></tr><tr><th>Field</th><td>3, 4, 9, 10, 11 / 2 or 12</td><td>1 : 1 / 2 : 1</td></tr></tbody></table>
+                <p>Use whole-dollar payout units shown beside each bet. This practice table freezes new Pass/Don’t Pass flat bets after the point is set and does not offer put bets. Established Pass/Come flats cannot be taken down; removable Don’t contracts return attached odds too. Field resolves each roll; winning Place bets stay up and pay profit. Reset starts a new practice table.</p><p>Standard bar-12 table; some casinos use different Field payouts or odds limits. This layout includes line, Come, odds, Place and Field wagers. Free chips and roll history stay in this page and are independent of blackjack accounts.</p><p>Rules references: <a href="https://www.mgmresorts.com/en/gamesense/guide-to-craps.html" target="_blank" rel="noopener noreferrer">MGM Craps guide</a>, <a href="https://www.casinosbc.com/content/dam/casinosbc/about-games/how-to-play/craps/Rules-For-Play-Craps.pdf" target="_blank" rel="noopener noreferrer">BCLC approved rules</a>, <a href="https://massgaming.com/wp-content/uploads/Rules-Craps-and-Mini-Craps-10-08-2020.pdf" target="_blank" rel="noopener noreferrer">Massachusetts working-bet rules</a>. Checked 30 November 2026.</p>
             </section>
         </section>
         <section class="placeholder-page learning-page" data-placeholder-content="learn" hidden aria-labelledby="learnHeading">
@@ -1603,7 +1642,7 @@
                 </article>
                 <article class="learning-card">
                     <h2>Practice sessions and statistics</h2>
-                    <p>For blackjack, we record practice session identifiers, browser information, hands, cards, decisions, outcomes and aggregate statistics such as decision accuracy and simulated returns. These records support training feedback and progress. When you sign in, your blackjack practice session can be linked to your account. Baccarat practice runs in the page without saved hands or session statistics.</p>
+                    <p>For blackjack, we record practice session identifiers, browser information, hands, cards, decisions, outcomes and aggregate statistics such as decision accuracy and simulated returns. These records support training feedback and progress. When you sign in, your blackjack practice session can be linked to your account. Baccarat and Craps practice run in the page without saved hands or session statistics.</p>
                     <p>The trainer uses simulated chips. It does not accept wagers or payment details.</p>
                 </article>
                 <article class="learning-card">
@@ -1685,7 +1724,9 @@
     </section>
 
     <script src="blackjack-game.js"></script>
+    <script src="blackjack-table.js"></script>
     <script type="module" src="baccarat-game.js"></script>
+    <script type="module" src="craps-game.js"></script>
     <script src="auth.js"></script>
     <script src="consent.js"></script>
     <script src="adsense.js"></script>
@@ -1699,7 +1740,7 @@
     <script src="/counting.js"></script>
 
     <footer class="credits">
-        <p><a href="/">Practice blackjack</a> · <a href="/learn">Learn blackjack</a> · <a href="/glossary">Blackjack glossary</a> · <a href="/charts">Basic strategy charts</a> · <a href="/casino-games">Casino Games</a></p>
+        <p><a href="/">Practice blackjack</a> · <a href="/learn">Learn blackjack</a> · <a href="/glossary">Blackjack glossary</a> · <a href="/charts">Basic strategy charts</a> · <a href="/casino-games">Casino Games</a> · <a href="/casino-games/craps">Craps</a></p>
         <p><a href="/privacy">Privacy policy</a> · <a id="privacySettingsLink" href="/privacy#cookie-settings">Privacy and cookie settings</a></p>
         <em>
             Playing cards thanks to<br>

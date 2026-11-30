@@ -1,0 +1,239 @@
+import { POINTS, createGame, placeBet, removeBet, resolveRoll, totalStake, betRules } from "./craps-engine.js";
+
+const byId = id => document.getElementById(id);
+const table = byId("crapsTable"), layout = table.querySelector(".craps-layout");
+const amount = byId("crapsBetAmount"), select = byId("crapsBetSelect"), rollButton = byId("crapsRoll");
+const money = cents => (cents / 100).toLocaleString("en-AU", { style: "currency", currency: "AUD" });
+const baseKeys = ["pass", "dontPass", "come", "dontCome", "field", "passOdds", "dontPassOdds", ...POINTS.map(n => `place:${n}`)];
+const labels = { pass: "Pass line", dontPass: "Don’t Pass", come: "Come", dontCome: "Don’t Come", field: "Field", passOdds: "Pass odds", dontPassOdds: "Don’t Pass odds" };
+function labelFor(key) {
+    if (labels[key]) return labels[key];
+    const [kind, number] = key.split(":");
+    return `${({ place: "Place", come: "Come", dontCome: "Don’t Come", comeOdds: "Come odds", dontComeOdds: "Don’t Come odds" })[kind]} ${number}`;
+}
+function explain(key) {
+    if (key.startsWith("place:")) return "Wins at the printed payout when its number rolls before 7 while working. The stake stays up after a win. OFF on come-out rolls.";
+    if (key.startsWith("comeOdds:") || key === "passOdds") return "True odds behind an established contract. Pays 2:1 on 4/10, 3:2 on 5/9, 6:5 on 6/8, with 3×/4×/5× limits. Come odds are OFF on come-out rolls.";
+    if (key.startsWith("dontComeOdds:") || key === "dontPassOdds") return "Lay true odds behind a Don’t contract: 1:2 on 4/10, 2:3 on 5/9, 5:6 on 6/8. Maximum stake is 6× the flat. Don’t Come odds keep working on come-out rolls.";
+    if (key.startsWith("come:")) return "This travelled Come contract wins if its own number rolls before 7. It keeps working even when the table puck is OFF and cannot be taken down.";
+    if (key.startsWith("dontCome:")) return "This travelled Don’t Come contract wins on 7 before its own number. It keeps working on come-out rolls. Taking it down also returns its attached odds.";
+    return ({ pass: "On the come-out, 7/11 wins and 2/3/12 loses. Any other total sets the point; then make that point before 7. The established flat contract stays up until decided.", dontPass: "On the come-out, 2/3 wins, 7/11 loses and 12 pushes. With a point established, win on 7 before the point. New flat bets are frozen after the point on this table.", come: "Available once a table point is ON. Your next roll wins on 7/11, loses on 2/3/12, or travels to its own number. It then wins on that number before 7, independently of the table point.", dontCome: "Available once a table point is ON. Your next roll wins on 2/3, loses on 7/11, pushes on 12, or travels to its own number. Then win on 7 before that number.", field: "One roll only: 3, 4, 9, 10 or 11 pays 1:1. This table pays double on both 2 and 12. A 5, 6, 7 or 8 loses." })[key];
+}
+function humanMessage(text) {
+    return text.replace(/^(dontComeOdds:\d+|comeOdds:\d+|dontCome:\d+|come:\d+|place:\d+|dontPassOdds|passOdds|dontPass|dontCome|pass|come|field)(?=:|\s)/, key => labelFor(key));
+}
+
+let game = createGame(), selected = "pass", busy = false, undo = [], queuedRolls = [];
+let rollHistory = [], pendingTap = null, drag = null, outcomeTimer = null;
+const suppressChipClick = new WeakSet();
+const isVisible = () => !document.querySelector('[data-placeholder-content="craps"]').hidden;
+const announce = text => { byId("crapsStatus").textContent = text; };
+function phase(state, text) { byId("crapsPhase").dataset.phase = state; byId("crapsPhase").textContent = text; }
+function chipCents() {
+    const value = Number(amount.value);
+    if (!Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(value * 100)) throw new Error("Choose a positive whole-dollar chip amount.");
+    return value * 100;
+}
+function selectKey(key) { selected = key; render(false); }
+function contracts() {
+    for (const number of POINTS) {
+        const container = layout.querySelector(`[data-craps-contracts="${number}"]`), keys = [];
+        for (const side of ["come", "dontCome"]) if (game.bets[`${side}:${number}`]) keys.push(`${side}:${number}`, `${side}Odds:${number}`);
+        for (const child of [...container.children]) if (!keys.includes(child.dataset.crapsBet)) child.remove();
+        for (const key of keys) {
+            let button = [...container.children].find(child => child.dataset.crapsBet === key);
+            if (!button) { button = document.createElement("button"); button.type = "button"; button.className = "craps-spot craps-contract"; button.dataset.crapsBet = key; button.setAttribute("aria-describedby", "crapsBetHelp"); container.append(button); }
+            button.textContent = labelFor(key);
+        }
+    }
+    const keys = [...baseKeys, ...Object.keys(game.bets).filter(key => /^(come|dontCome|comeOdds|dontComeOdds):/.test(key))];
+    for (const number of POINTS) for (const side of ["come", "dontCome"]) if (game.bets[`${side}:${number}`] && !keys.includes(`${side}Odds:${number}`)) keys.push(`${side}Odds:${number}`);
+    for (const option of [...select.options]) if (!keys.includes(option.value)) option.remove();
+    for (const key of keys) if (![...select.options].some(option => option.value === key)) { const option = document.createElement("option"); option.value = key; option.textContent = labelFor(key); select.append(option); }
+    if (!keys.includes(selected)) selected = "pass";
+}
+function render(reconcile = true) {
+    if (reconcile) contracts();
+    const stake = totalStake(game), rule = betRules(game, selected);
+    byId("crapsBankroll").textContent = money(game.bankroll + stake);
+    byId("crapsAvailable").textContent = money(game.bankroll);
+    byId("crapsTotalBet").textContent = money(stake);
+    byId("crapsShooter").textContent = String(game.shooterNumber); byId("crapsRolls").textContent = String(game.rollCount);
+    const puck = byId("crapsPuck"), puckTarget = game.point === null ? byId("crapsPuckDock") : layout.querySelector(`[data-number="${game.point}"] .craps-number-heading`);
+    if (puck.parentElement !== puckTarget) puckTarget.append(puck);
+    puck.textContent = game.point === null ? "OFF" : "ON"; puck.dataset.on = String(game.point !== null);
+    for (const number of POINTS) layout.querySelector(`[data-number="${number}"]`).dataset.point = String(game.point === number);
+    select.value = selected;
+    for (const button of layout.querySelectorAll("[data-craps-bet]")) {
+        const key = button.dataset.crapsBet, current = game.bets[key] || 0, rules = betRules(game, key);
+        button.dataset.stake = String(current / 100); button.dataset.placed = String(current > 0); button.dataset.working = String(rules.working);
+        button.dataset.unavailable = String(!rules.allowed); button.setAttribute("aria-pressed", String(key === selected));
+        button.setAttribute("aria-label", `${labelFor(key)}: ${money(current)} on the table${current && !rules.working ? ", OFF this come-out" : ""}. Select to add chips.`);
+        button.disabled = busy;
+    }
+    for (const control of [select, amount, byId("crapsPace"), byId("crapsReset"), ...table.querySelectorAll("[data-craps-chip]")]) control.disabled = busy;
+    for (const chip of table.querySelectorAll("[data-craps-chip]")) chip.setAttribute("aria-pressed", String(chip.dataset.crapsChip === amount.value));
+    byId("crapsAdd").disabled = busy || !rule.allowed;
+    byId("crapsRemove").disabled = busy || !rule.removable;
+    byId("crapsUseUnit").disabled = busy || !rule.allowed;
+    byId("crapsUseUnit").textContent = `Use ${money(rule.increment)} unit`;
+    byId("crapsUndo").disabled = busy || undo.length === 0;
+    byId("crapsClear").disabled = busy || !Object.keys(game.bets).some(key => betRules(game, key).removable);
+    rollButton.disabled = busy; rollButton.textContent = busy ? "Dice are out…" : stake ? "Roll dice" : "Roll dice · watch";
+    byId("crapsRollAgain").disabled = busy; byId("crapsRollAgain").textContent = busy ? "Dice are out…" : game.rollCount ? "Roll again" : "Roll dice";
+    amount.step = String(rule.increment / 100); amount.min = String(rule.min / 100);
+    byId("crapsBetHelp").textContent = `${labelFor(selected)}: ${explain(selected)} ${rule.allowed ? `Add in ${money(rule.increment)} units; up to ${money(rule.max)} more now.` : rule.reason}${rule.removable ? " This stake can be taken down between rolls." : ""}`;
+    byId("crapsNotesTitle").textContent = labelFor(selected); byId("crapsNotes").textContent = explain(selected);
+    const betsList = byId("crapsBets"); betsList.replaceChildren();
+    for (const [key, value] of Object.entries(game.bets)) { const item = document.createElement("li"); item.textContent = `${labelFor(key)} · ${money(value)}${betRules(game, key).working ? "" : " · OFF"}`; betsList.append(item); }
+    if (!betsList.children.length) { const item = document.createElement("li"); item.textContent = "No bets placed yet."; betsList.append(item); }
+    if (!busy) phase("betting", game.point === null ? "Puck OFF · come-out · bets open" : `Point ${game.point} ON · bets open`);
+}
+function change(edit, success) {
+    if (busy) return false;
+    try { const next = edit(game); if (next !== game) { undo.push(game); game = next; } render(); announce(success || humanMessage(game.messages[0])); return true; }
+    catch (error) { announce(error.message); return false; }
+}
+function add(key, value) { return change(state => placeBet(state, key, value)); }
+function double(key) {
+    if (busy) return;
+    if (!game.bets[key]) return announce("Place a wager on this spot before doubling it.");
+    add(key, game.bets[key]);
+}
+function cancelTap() { if (pendingTap) clearTimeout(pendingTap.timer); pendingTap = null; }
+function flushTap() { const tap = pendingTap; cancelTap(); if (tap) add(tap.key, tap.value); }
+select.addEventListener("change", () => { const key = select.value; flushTap(); selectKey(key); });
+amount.addEventListener("input", () => render(false));
+byId("crapsUseUnit").addEventListener("click", () => { if (!busy) { amount.value = String(betRules(game, selected).increment / 100); render(false); } });
+byId("crapsAdd").addEventListener("click", () => { flushTap(); if (!busy) { try { add(selected, chipCents()); } catch (error) { announce(error.message); } } });
+byId("crapsRemove").addEventListener("click", () => { flushTap(); change(state => removeBet(state, selected)); });
+byId("crapsUndo").addEventListener("click", () => { flushTap(); if (!busy && undo.length) { game = undo.pop(); render(); announce("Last chip change undone."); } });
+byId("crapsClear").addEventListener("click", () => {
+    flushTap(); change(state => {
+        let next = state;
+        for (const key of Object.keys(state.bets)) if (next.bets[key] && betRules(next, key).removable) next = removeBet(next, key);
+        return next;
+    }, "Removable bets returned. Established Pass/Come contracts stay until decided.");
+});
+let lastTouch = null, lastPointer = "mouse", skipClick = false;
+layout.addEventListener("click", event => {
+    const button = event.target.closest("[data-craps-bet]"); if (!button || busy) return;
+    if (skipClick) { skipClick = false; return; }
+    if (event.detail > 1) return;
+    flushTap(); selectKey(button.dataset.crapsBet);
+    try { pendingTap = { key: selected, value: chipCents(), timer: setTimeout(flushTap, 500) }; } catch (error) { announce(error.message); }
+});
+layout.addEventListener("pointerup", event => {
+    lastPointer = event.pointerType;
+    const button = event.target.closest("[data-craps-bet]");
+    if (event.pointerType !== "touch" || !button || busy) { lastTouch = null; return; }
+    const key = button.dataset.crapsBet, now = performance.now();
+    if (lastTouch?.key === key && now - lastTouch.time < 400) { cancelTap(); double(key); lastTouch = null; skipClick = true; }
+    else lastTouch = { key, time: now };
+});
+layout.addEventListener("dblclick", event => {
+    const button = event.target.closest("[data-craps-bet]");
+    if (button && !busy && lastPointer !== "touch") { event.preventDefault(); cancelTap(); double(button.dataset.crapsBet); }
+});
+
+function cancelDrag(cancelled = false) {
+    const previous = drag; drag = null;
+    if (cancelled && previous?.ghost) suppressChipClick.add(previous.button);
+    previous?.ghost?.remove(); layout.querySelectorAll(".craps-drop-target").forEach(button => button.classList.remove("craps-drop-target"));
+    if (previous?.button.hasPointerCapture(previous.id)) previous.button.releasePointerCapture(previous.id);
+}
+function dropAt(x, y) {
+    const button = document.elementFromPoint(x, y)?.closest("[data-craps-bet]");
+    return !busy && isVisible() && button && layout.contains(button) ? button : null;
+}
+for (const button of table.querySelectorAll("[data-craps-chip]")) {
+    button.draggable = false;
+    button.addEventListener("click", event => {
+        if (suppressChipClick.has(button) && event.detail !== 0) { suppressChipClick.delete(button); return; }
+        if (!busy) { flushTap(); amount.value = button.dataset.crapsChip; render(false); }
+    });
+    button.addEventListener("pointerdown", event => {
+        if (busy || event.button !== 0 || event.isPrimary === false) return;
+        flushTap(); cancelDrag(true); suppressChipClick.delete(button); lastTouch = null;
+        drag = { button, id: event.pointerId, x: event.clientX, y: event.clientY, value: Number(button.dataset.crapsChip) * 100, ghost: null };
+        button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener("pointermove", event => {
+        if (!drag || drag.button !== button || drag.id !== event.pointerId) return;
+        if (!drag.ghost && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
+        if (!drag.ghost) { drag.ghost = document.createElement("span"); drag.ghost.className = "craps-drag-chip"; drag.ghost.textContent = button.textContent; drag.ghost.setAttribute("aria-hidden", "true"); drag.ghost.style.backgroundColor = getComputedStyle(button).backgroundColor; document.body.append(drag.ghost); }
+        drag.ghost.style.left = `${Math.max(0, Math.min(innerWidth - 48, event.clientX - 24))}px`; drag.ghost.style.top = `${Math.max(0, Math.min(innerHeight - 48, event.clientY - 24))}px`;
+        const target = dropAt(event.clientX, event.clientY);
+        for (const spot of layout.querySelectorAll("[data-craps-bet]")) spot.classList.toggle("craps-drop-target", spot === target);
+    });
+    button.addEventListener("pointerup", event => {
+        if (!drag || drag.button !== button || drag.id !== event.pointerId) return;
+        if (drag.ghost) { suppressChipClick.add(button); const target = dropAt(event.clientX, event.clientY); if (target) { const value = drag.value; selectKey(target.dataset.crapsBet); add(selected, value); } }
+        cancelDrag();
+    });
+    for (const name of ["pointercancel", "lostpointercapture"]) button.addEventListener(name, event => { if (drag?.button === button && drag.id === event.pointerId) cancelDrag(true); });
+}
+document.addEventListener("keydown", event => { if (event.key === "Escape") cancelDrag(true); });
+
+const pipPositions = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const rotations = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+for (const id of ["crapsDie1", "crapsDie2"]) {
+    const cube = byId(id).querySelector(".craps-cube");
+    for (let value = 1; value <= 6; value++) { const face = document.createElement("span"); face.className = `craps-die-face face-${value}`; face.setAttribute("aria-hidden", "true"); for (let position = 0; position < 9; position++) { const pip = document.createElement("i"); pip.className = pipPositions[value].includes(position) ? "pip" : ""; face.append(pip); } cube.append(face); }
+}
+function diceFace(dice) {
+    dice.forEach((value, index) => { const die = byId(`crapsDie${index + 1}`); die.classList.remove("is-rolling"); die.setAttribute("aria-label", `${index ? "Second" : "First"} die: ${value}`); die.style.setProperty("--dice-x", `${rotations[value][0]}deg`); die.style.setProperty("--dice-y", `${rotations[value][1]}deg`); });
+    byId("crapsDiceText").textContent = `${dice[0]} + ${dice[1]} = ${dice[0] + dice[1]}`;
+}
+function renderRoll() {
+    const roll = game.lastRoll, call = humanMessage(game.messages[0]);
+    byId("crapsCall").textContent = call;
+    byId("crapsReasons").replaceChildren(...game.messages.map(message => { const item = document.createElement("li"); item.textContent = humanMessage(message); return item; }));
+    byId("crapsHistoryEmpty").hidden = true;
+    rollHistory.unshift({ ...roll, pointAfter: game.point }); rollHistory = rollHistory.slice(0, 20);
+    byId("crapsHistory").replaceChildren(...rollHistory.map(item => { const li = document.createElement("li"); li.textContent = `${item.dice.join(" + ")} = ${item.total} · ${item.sevenOut ? "seven-out" : item.comeOut ? "come-out" : "point roll"} · ${item.net > 0 ? "+" : ""}${money(item.net)}`; li.dataset.total = String(item.total); return li; }));
+    clearTimeout(outcomeTimer);
+    byId("crapsOutcomeTitle").textContent = roll.sevenOut ? "Seven out" : roll.comeOut && game.point !== null ? `Point ${game.point} ON` : !roll.comeOut && game.point === null ? "Point made" : `Rolled ${roll.total}`;
+    byId("crapsOutcomeNet").textContent = `${roll.net > 0 ? "+" : ""}${money(roll.net)} net · ${game.settlements.length ? "decided bets settled" : "no bets decided"}`;
+    byId("crapsOutcome").dataset.net = roll.net > 0 ? "win" : roll.net < 0 ? "lose" : "push";
+    byId("crapsOutcome").hidden = false; outcomeTimer = setTimeout(() => { byId("crapsOutcome").hidden = true; }, 5000);
+    announce(`${call} ${game.messages.slice(1).map(humanMessage).join(" ")} Net this roll: ${money(roll.net)}.`);
+}
+rollButton.addEventListener("click", () => {
+    if (busy) return;
+    flushTap(); cancelDrag(true); clearTimeout(outcomeTimer); byId("crapsOutcome").hidden = true;
+    const returnFocus = [rollButton, byId("crapsRollAgain")].includes(document.activeElement) ? document.activeElement : null;
+    const dice = queuedRolls.length ? queuedRolls.shift() : [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+    const quick = byId("crapsPace").value === "quick";
+    busy = true; render(false); phase("closed", "No more bets"); byId("crapsCall").textContent = "No more bets. The dice are going out.";
+    if (isVisible()) byId("crapsDiceText").scrollIntoView({ block: "center", behavior: "instant" });
+    setTimeout(() => {
+        phase("rolling", "Dice out · bets locked");
+        for (const id of ["crapsDie1", "crapsDie2"]) { byId(id).classList.add("is-rolling"); byId(id).setAttribute("aria-label", "Die rolling"); }
+        byId("crapsDiceText").textContent = "Rolling…";
+        setTimeout(() => {
+            game = resolveRoll(game, dice); undo = []; diceFace(dice); render(); renderRoll(); phase("settling", "Dice called · settling wagers");
+            setTimeout(() => {
+                busy = false; render(false);
+                if (returnFocus && isVisible() && document.activeElement === document.body) returnFocus.focus({ preventScroll: true });
+            }, quick ? 220 : 650);
+        }, quick ? 250 : 1000);
+    }, quick ? 120 : 350);
+});
+byId("crapsRollAgain").addEventListener("click", () => { if (!busy) rollButton.click(); });
+byId("crapsReset").addEventListener("click", () => {
+    if (busy) return;
+    cancelTap(); cancelDrag(true); clearTimeout(outcomeTimer); byId("crapsOutcome").hidden = true;
+    game = createGame(); selected = "pass"; undo = []; queuedRolls = []; rollHistory = [];
+    byId("crapsHistory").replaceChildren(); byId("crapsHistoryEmpty").hidden = false;
+    byId("crapsReasons").replaceChildren(); byId("crapsCall").textContent = "New practice table. The puck is OFF.";
+    diceFace([1, 1]); byId("crapsDiceText").textContent = "Your dice are ready"; render(); announce("Practice table reset to $1,000.00. Place bets or watch a roll.");
+});
+render();
+if (["localhost", "127.0.0.1"].includes(location.hostname) || location.protocol === "file:") window.__CRAPS_TEST__ = {
+    setRolls(rolls) {
+        if (busy || !Array.isArray(rolls) || rolls.some(dice => !Array.isArray(dice) || dice.length !== 2 || dice.some(value => !Number.isInteger(value) || value < 1 || value > 6))) throw new Error("Provide valid two-die rolls between throws.");
+        queuedRolls = rolls.map(dice => [...dice]);
+    },
+    getState() { return structuredClone(game); },
+};

@@ -297,4 +297,16 @@ practice table's interaction setting rather than a universal mini-baccarat rule.
 - [x] Add a passive in-table popup with the winning hand, both totals, aggregate wager net and returned/committed chips. Keep the winner distinct from whether the player's combined wagers made a profit.
 - [x] Fade the popup after five seconds and clear it on the next valid deal; retain winner/tie highlights and the phase/result summary. Preserve click-through controls and keyboard focus.
 - [x] Review Player/Banker/Tie popup visuals at desktop, phone and narrow-phone sizes, including a winning hand with a negative aggregate wager result.
-- [ ] Complete focused desktop/mobile regressions and required PR checks, deploy the follow-up to dev and verify the live popup.
+- [x] Complete all 300 desktop/mobile regressions and required PR checks, merge PR #98 into dev and verify the live desktop/mobile popup, payouts, expiry and HTTPS health. Staging deployment run 46346734412 passed.
+
+## Blackjack casino table and Craps (2026-11-30)
+
+- [x] Apply Baccarat's blue felt, padded rail and dealer rack to blackjack. Keep wagers, chips, actions and shoe controls on the table with coaching/statistics alongside. Remove the static basic-strategy photograph and link to interactive Charts.
+- [x] Add a matching Craps table with animated dice, point puck, chip dragging, double-click/tap, keyboard wager controls, roll history and automatic rule explanations.
+- [x] Implement integer-cent Pass/Don't Pass, Come/Don't Come, true odds, Place and Field settlements, contract removal rules, working/OFF defaults and shooter changes. Document this table's bar-12, double-Field and 3×/4×/5× odds choices.
+- [x] Pass 39 combined casino engine/scoreboard/wager tests, the 1,000-round blackjack simulation, backend checks and new-script syntax checks.
+- [x] Complete 62 focused desktop/mobile regressions after correcting narrow casino-tab overflow; inspect final tables at 1440, 900, 390 and 320 pixels. The broader local run passed 349 checks; its three failures passed after the narrow-screen fixes. Replace the new dice glyph with a platform-independent vector icon.
+- [ ] Complete the full browser suite and required PR checks on the final commit, merge PR #100 into dev, deploy and verify the live tables.
+
+Craps is page-memory practice only. It does not write hands, wagers or statistics
+to accounts. Proposition, hardway, buy and hop bets are outside this version.

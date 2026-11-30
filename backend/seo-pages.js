@@ -23,6 +23,7 @@ const pages = {
   charts: ["Blackjack Basic Strategy Charts | Free Interactive Guide", "Explore interactive blackjack basic strategy charts for hard hands, soft hands and pairs, with dealer stands on soft 17 and late surrender.", "Blackjack basic strategy charts", "Explore opening-hand recommendations for hard hands, soft hands and pairs. These charts use the trainer’s fixed rules; optimal strategy depends on the table rules."],
   privacy: ["Privacy Policy | Blackjack Trainer", "How Blackjack Trainer handles account data, practice statistics, Cloudflare Web Analytics and Google advertising cookies.", "Privacy policy"],
   "casino-games": ["Baccarat Practice & Drawing Rules | Casino Games", "Learn baccarat with free practice chips, optional card squeezing and explanations of Player and Banker third-card rules. No saved hands or session tracking.", "Casino Games"],
+  "casino-games/craps": ["Craps Practice Table & Rules | Casino Games", "Practise standard craps with free chips, animated dice, Pass and Come bets, true odds, Place and Field bets, and explanations of every roll.", "Craps"],
 };
 
 export function renderLinkedText(text, state) {
@@ -33,7 +34,9 @@ export function renderLinkedText(text, state) {
 
 export function renderBreadcrumbs(page) {
   const strategy = catalog.entries.find(entry => page === `strategies/${entry.id}`);
-  const crumbs = ["privacy", "casino-games"].includes(page)
+  const crumbs = page === "casino-games/craps"
+    ? [{ title: "Home", href: "/" }, { title: "Casino Games", href: "/casino-games" }, { title: "Craps", href: "/casino-games/craps" }]
+    : ["privacy", "casino-games"].includes(page)
     ? [{ title: "Home", href: "/" }, { title: pages[page][2], href: `/${page}` }]
     : ["simulation", "counting"].includes(page)
       ? [{ title: "Home", href: "/" }, { title: page === "counting" ? "Card counting" : "Simulation", href: `/${page}` }]
@@ -55,7 +58,7 @@ function renderArticle(topic, state, sectionPage = false) {
 }
 
 export function renderSeoPage(template, page) {
-  const section = page.split("/")[0];
+  const section = page === "casino-games/craps" ? "craps" : page.split("/")[0];
   const topic = topics[page];
   const strategy = catalog.entries.find(entry => page === `strategies/${entry.id}`);
   const [title, description, heading, intro] = topic
@@ -66,15 +69,16 @@ export function renderSeoPage(template, page) {
     .replaceAll(practiceTitle, escape(title))
     .replaceAll(practiceDescription, escape(description))
     .replaceAll(`${origin}/"`, `${origin}/${page}"`)
-    .replace('<main id="gamePage">', '<main id="gamePage" hidden>')
+    .replace(/<main id="gamePage"([^>]*)>/, '<main id="gamePage"$1 hidden>')
     .replace('<main id="placeholderPages" hidden>', '<main id="placeholderPages">')
     .replace(new RegExp(`<[^>]*\\bdata-placeholder-content="${section}"[^>]*>`), tag =>
       tag.replace(/\s+hidden(?=\s|>)/, ""))
     .replace(' data-placeholder-page="practice" aria-current="page"', ' data-placeholder-page="practice"')
-    .replace(`data-placeholder-page="${section}"`, `data-placeholder-page="${section}" aria-current="page"`);
+    .replace(`data-placeholder-page="${section === "craps" ? "casino-games" : section}"`, `data-placeholder-page="${section === "craps" ? "casino-games" : section}" aria-current="page"`);
   const breadcrumbs = renderBreadcrumbs(page);
   const withBreadcrumbData = html => html.replace("</head>", `<script id="breadcrumbData" type="application/ld+json">${breadcrumbs.json}</script></head>`);
   if (page === "casino-games") return withBreadcrumbData(shell.replace('<h1 id="casino-gamesHeading"', `${breadcrumbs.markup}<h1 id="casino-gamesHeading"`));
+  if (page === "casino-games/craps") return withBreadcrumbData(shell.replace('<h1 id="crapsHeading"', `${breadcrumbs.markup}<h1 id="crapsHeading"`));
   if (page === "privacy") return withBreadcrumbData(shell.replace('<h1 id="privacyHeading"', `${breadcrumbs.markup}<h1 id="privacyHeading"`));
   if (section === "strategies") {
     return withBreadcrumbData(shell
