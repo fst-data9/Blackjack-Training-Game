@@ -286,8 +286,15 @@ is reused; container remediation and major updates still require review.
 - [x] Default squeezing on, make the waiting draw prompt visible and focused in the table, retain mouse/touch/keyboard reveal and skip options, and explain natural/standing hands with no eligible squeeze.
 - [x] Start with empty betting spots; support independent Player/Banker/Tie wagers, mouse/touch chip dragging, selected-chip placement, per-spot double-click/tap, double-all, Clear, Undo and Repeat. Validate aggregate bankroll and settle every spot independently.
 - [x] Verify 22 engine/scoreboard/wager checks, backend checks and four desktop/tablet/phone visual sizes; add browser regressions for pace, peels, multi-side settlement, chip cancellation, gestures and table phases.
-- [ ] Complete full desktop/mobile browser and PR CI/security checks, then deploy to dev for review as authorized and verify the live table.
+- [x] Complete all 288 desktop/mobile browser checks and PR CI/security scans, merge PR #96 and deploy to dev for review. Staging run 46261050528 passed; live desktop/mobile health, asset, peel, payout and repeat checks passed.
 
 This feature does not write Baccarat hands or wagers to accounts/database state.
 The existing game rules and commission payouts are preserved; squeezing is the
 practice table's interaction setting rather than a universal mini-baccarat rule.
+
+## Baccarat outcome popup (2026-11-30)
+
+- [x] Add a passive in-table popup with the winning hand, both totals, aggregate wager net and returned/committed chips. Keep the winner distinct from whether the player's combined wagers made a profit.
+- [x] Fade the popup after five seconds and clear it on the next valid deal; retain winner/tie highlights and the phase/result summary. Preserve click-through controls and keyboard focus.
+- [x] Review Player/Banker/Tie popup visuals at desktop, phone and narrow-phone sizes, including a winning hand with a negative aggregate wager result.
+- [ ] Complete focused desktop/mobile regressions and required PR checks, deploy the follow-up to dev and verify the live popup.

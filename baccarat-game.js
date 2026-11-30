@@ -34,6 +34,7 @@ let shoe = [];
 let round = null;
 let pending = null;
 let timer = null;
+let resultTimer = null;
 let focusNextCard = false;
 let visibleHands = { player: [], banker: [] };
 let handsPlayed = 0;
@@ -60,6 +61,24 @@ function lockReveal(locked) {
 }
 function announce(text) { status.textContent = text; }
 function setPhase(state, text) { phase.dataset.phase = state; phase.textContent = text; }
+function hideOutcome() {
+    clearTimeout(resultTimer); resultTimer = null;
+    byId("baccaratResult").hidden = true;
+}
+function showOutcome(event, settlement) {
+    hideOutcome();
+    const popup = byId("baccaratResult");
+    popup.dataset.winner = event.winner;
+    popup.dataset.net = settlement.net > 0 ? "win" : settlement.net < 0 ? "lose" : "push";
+    byId("baccaratResultTitle").textContent = event.winner === "tie" ? "Tie" : `${title(event.winner)} wins`;
+    byId("baccaratResultTotals").textContent = `Player ${event.player} · Banker ${event.banker}`;
+    byId("baccaratResultNet").textContent = `${settlement.net > 0 ? "+" : ""}${money(settlement.net)}`;
+    byId("baccaratResultReturn").textContent = `${money(settlement.returned)} returned · ${money(settlement.stake)} wagered`;
+    for (const side of ["player", "banker"]) document.querySelector(`.baccarat-${side}`).dataset.result = event.winner === "tie" ? "tie" : event.winner === side ? "win" : "lose";
+    popup.hidden = false;
+    if (isVisible()) popup.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    resultTimer = setTimeout(hideOutcome, 5000);
+}
 function isVisible() { return !document.querySelector('[data-placeholder-content="casino-games"]').hidden; }
 function showTotal(side) { byId(`baccarat${title(side)}Total`).textContent = `Total: ${handTotal(visibleHands[side])}`; }
 function cardFace(card) {
@@ -232,6 +251,7 @@ function finish(event) {
             : `Your ${title(payout.choice)} bet loses ${money(payout.stake)}.`).join(" ");
     status.className = `status round-result result-${settlement.net > 0 ? "win" : settlement.net < 0 ? "lose" : "push"}`;
     announce(`${outcome}: Player ${event.player}, Banker ${event.banker}. ${payout}`);
+    showOutcome(event, settlement);
     peelNotice.textContent = round.peeled ? "Your draw is revealed. Place your next bet when ready."
         : !round.bets.player && !round.bets.banker ? "No squeeze on Tie bets: both hands reveal automatically."
         : !round.squeeze ? "Automatic reveal is on. Enable Squeeze my draw to peel your next draw."
@@ -240,7 +260,7 @@ function finish(event) {
     focusNextCard = false; squeezeControls.hidden = true;
     clearTimeout(timer);
     timer = setTimeout(() => {
-        round = null; lockControls(false); setPhase("betting", "Bets open · place your next wager");
+        round = null; lockControls(false); setPhase("betting", `${outcome}: ${event.player}–${event.banker} · Bets open`);
         if (returnFocus && isVisible()) (repeatButton.disabled ? amount : repeatButton).focus({ preventScroll: true });
     }, round.delay);
 }
@@ -258,6 +278,8 @@ form.addEventListener("submit", event => {
     cancelChipDrag(true);
     try { validateBets(bets, bankroll); if (totalBets(bets) === 0) throw new Error("Place at least one chip before dealing."); }
     catch (error) { announce(error.message); return; }
+    hideOutcome();
+    for (const side of ["player", "banker"]) delete document.querySelector(`.baccarat-${side}`).dataset.result;
     let events, cardsLeft = null;
     if (scenario.value === "random") {
         if (shoe.length < 6) shoe = createShoe();
@@ -415,6 +437,7 @@ document.addEventListener("keydown", event => { if (event.key === "Escape" && ch
 resetButton.addEventListener("click", () => {
     if (round) return;
     cancelSpotTap(); cancelChipDrag(true); bets = emptyBets(); undo = [];
+    hideOutcome();
     bankroll = 100000; updateBankroll(); status.className = "status";
     updateBetMarkers();
     announce("Practice bankroll reset to $1,000.00. Place a bet to deal again.");
