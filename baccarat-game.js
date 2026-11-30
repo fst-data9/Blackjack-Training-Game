@@ -76,6 +76,7 @@ function showOutcome(event, settlement) {
     byId("baccaratResultReturn").textContent = `${money(settlement.returned)} returned · ${money(settlement.stake)} wagered`;
     for (const side of ["player", "banker"]) document.querySelector(`.baccarat-${side}`).dataset.result = event.winner === "tie" ? "tie" : event.winner === side ? "win" : "lose";
     popup.hidden = false;
+    if (isVisible()) popup.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     resultTimer = setTimeout(hideOutcome, 5000);
 }
 function isVisible() { return !document.querySelector('[data-placeholder-content="casino-games"]').hidden; }
