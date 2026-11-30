@@ -629,3 +629,101 @@ for (const reveal of ['each', 'remaining']) test(`both backed draws support reve
     await expect(page.locator('#baccaratBankroll')).toHaveText('$1,000.00');
     await expect(page.locator('.baccarat-card.dealt')).toHaveCount(6);
 });
+
+for (const fixture of [
+    { name: 'Player win and winning wager', ranks: ['9', '7', 'K', 'Q', '2', '3'], bets: { player: 25 }, title: 'Player wins', totals: 'Player 9 · Banker 7', net: '+$25.00', returned: '$50.00', stake: '$25.00', playerResult: 'win', bankerResult: 'lose' },
+    { name: 'Banker win and losing wager', ranks: ['7', '9', 'K', 'Q', '2', '3'], bets: { player: 25 }, title: 'Banker wins', totals: 'Player 7 · Banker 9', net: '-$25.00', returned: '$0.00', stake: '$25.00', playerResult: 'lose', bankerResult: 'win' },
+    { name: 'Tie and pushed wager', ranks: ['9', '9', 'K', 'Q', '2', '3'], bets: { player: 25 }, title: 'Tie', totals: 'Player 9 · Banker 9', net: '$0.00', returned: '$25.00', stake: '$25.00', playerResult: 'tie', bankerResult: 'tie' },
+    { name: 'Player win with a negative aggregate result', ranks: ['9', '7', 'K', 'Q', '2', '3'], bets: { player: 20, banker: 20, tie: 5 }, title: 'Player wins', totals: 'Player 9 · Banker 7', net: '-$5.00', returned: '$40.00', stake: '$45.00', playerResult: 'win', bankerResult: 'lose' },
+]) test(`in-table outcome distinguishes ${fixture.name}`, async ({ page }) => {
+    await rig(page, fixture.ranks);
+    for (const [side, value] of Object.entries(fixture.bets)) await place(page, side, value);
+    await page.locator('#baccaratDeal').click();
+    // A passive result must not move keyboard focus away from another control.
+    const navigationLink = page.locator('.account-nav a[href="/learn"]');
+    await navigationLink.evaluate(element => element.focus({ preventScroll: true }));
+    const result = page.locator('#baccaratResult');
+    await expect(result).toBeVisible();
+    await finish(page);
+    await expect(page.locator('.baccarat-hands #baccaratResult')).toHaveCount(1);
+    await expect(result).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('#baccaratResultTitle')).toHaveText(fixture.title);
+    await expect(page.locator('#baccaratResultTotals')).toHaveText(fixture.totals);
+    await expect(page.locator('#baccaratResultNet')).toHaveText(fixture.net);
+    await expect(page.locator('#baccaratResultReturn')).toContainText(`${fixture.returned} returned`);
+    await expect(page.locator('#baccaratResultReturn')).toContainText(`${fixture.stake} wagered`);
+    await expect(page.locator('.baccarat-hands .baccarat-player')).toHaveAttribute('data-result', fixture.playerResult);
+    await expect(page.locator('.baccarat-hands .baccarat-banker')).toHaveAttribute('data-result', fixture.bankerResult);
+    await expect(page.locator('#baccaratStatus')).toContainText(fixture.title);
+    await expect(page.locator('#baccaratPhase')).toContainText(fixture.title);
+    await expect(page.locator('#baccaratPhase')).toContainText('Bets open');
+    await expect(navigationLink).toBeFocused();
+    await expect(result).toBeInViewport({ ratio: 0.9 });
+    const layout = await result.evaluate(element => {
+        const popup = element.getBoundingClientRect();
+        const hands = element.closest('.baccarat-hands').getBoundingClientRect();
+        const hit = document.elementFromPoint(popup.x + popup.width / 2, popup.y + popup.height / 2);
+        return { inside: popup.left >= hands.left - 1 && popup.right <= hands.right + 1 && popup.top >= hands.top - 1 && popup.bottom <= hands.bottom + 1,
+            pointerEvents: getComputedStyle(element).pointerEvents, interceptsPointer: hit === element || element.contains(hit) };
+    });
+    expect(layout).toEqual({ inside: true, pointerEvents: 'none', interceptsPointer: false });
+});
+
+async function advanceToOutcome(page) {
+    for (let step = 0; step < 24; step++) {
+        await page.clock.runFor(250);
+        if (await page.locator('#baccaratResult').isVisible()) return;
+    }
+    throw new Error('No in-table outcome appeared during the quick natural deal');
+}
+
+async function freezeOutcomeClock(page) {
+    const start = new Date();
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 10000));
+}
+
+test('outcome hides after five seconds while the winner remains in the table phase', async ({ page }) => {
+    await rig(page, ['9', '7', 'K', 'Q', '2', '3']);
+    await place(page, 'player', 25);
+    await freezeOutcomeClock(page);
+    await page.locator('#baccaratDeal').click();
+    await advanceToOutcome(page);
+    await expect(page.locator('#baccaratResultTitle')).toHaveText('Player wins');
+    // Outcome was observed within 250ms of display. This stays below its 5s life.
+    await page.clock.runFor(4500);
+    await expect(page.locator('#baccaratResult')).toBeVisible();
+    await page.clock.runFor(600);
+    await expect(page.locator('#baccaratResult')).toBeHidden();
+    await expect(page.locator('#baccaratPhase')).toHaveAttribute('data-phase', 'betting');
+    await expect(page.locator('#baccaratPhase')).toContainText('Player wins');
+    await expect(page.locator('#baccaratPhase')).toContainText('Bets open');
+    await expect(page.locator('#baccaratStatus')).toContainText('Player wins: Player 9, Banker 7');
+});
+
+test('the next valid deal clears the old outcome and highlights without its timer hiding the new result', async ({ page }) => {
+    await rig(page, ['9', '7', 'K', 'Q', '2', '3']);
+    await place(page, 'player', 25);
+    await freezeOutcomeClock(page);
+    await page.locator('#baccaratDeal').click();
+    await advanceToOutcome(page);
+    await page.clock.runFor(600);
+    await finish(page);
+    await rig(page, ['7', '9', 'K', 'Q', '2', '3']);
+    await page.locator('#baccaratRepeat').click();
+    await expect(page.locator('#baccaratResult')).toBeVisible();
+    await page.locator('#baccaratDeal').click();
+    await expect(page.locator('#baccaratResult')).toBeHidden();
+    for (const side of ['player', 'banker']) await expect(page.locator(`.baccarat-hands .baccarat-${side}`)).not.toHaveAttribute('data-result', /^(win|lose|tie)$/);
+    await expect(page.locator('#baccaratPhase')).toHaveAttribute('data-phase', 'closed');
+    await advanceToOutcome(page);
+    await expect(page.locator('#baccaratResultTitle')).toHaveText('Banker wins');
+    await expect(page.locator('#baccaratResultNet')).toHaveText('-$25.00');
+    // The first hand's original hide deadline has passed; the new result persists.
+    await page.clock.runFor(3500);
+    await expect(page.locator('#baccaratResult')).toBeVisible();
+    await expect(page.locator('#baccaratResultTitle')).toHaveText('Banker wins');
+    await page.clock.runFor(2000);
+    await expect(page.locator('#baccaratResult')).toBeHidden();
+    await expect(page.locator('#baccaratPhase')).toContainText('Banker wins');
+});

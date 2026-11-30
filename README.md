@@ -57,7 +57,12 @@ erasing another spot. Double-click/tap doubles that spot's placed wager; Double
 all, Undo, Clear and Repeat last bets operate only while betting is open. The
 custom stake field and Set selected bet button provide a keyboard alternative.
 Total/available chips reflect all spots; every wager settles independently and
-chips clear before the next betting window. Big Road and Bead Plate track completed results in
+chips clear before the next betting window.
+An in-table outcome popup names Player/Banker/Tie, shows both totals and separates
+the winning hand from the aggregate net result of your wagers. It passes clicks
+through and fades after five seconds or clears on the next deal. The hand
+highlight, phase summary and accessible result text remain after the popup.
+Big Road and Bead Plate track completed results in
 the sidebar, including ties, pairs, naturals and totals. Big Road stacks
 streaks and handles six-row dragon tails; the displayed window scrolls while
 session counts retain all outcomes. History records results, not predictions.

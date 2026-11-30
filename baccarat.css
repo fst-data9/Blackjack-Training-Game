@@ -247,4 +247,21 @@
 @media (max-width: 600px) { .baccarat-felt .baccarat-bets label[data-placed="true"]::after { right: 12%; width: 28px; height: 28px; } }
 @media (max-width: 1100px) { .baccarat-felt .baccarat-controls { grid-template-areas: "bets bets" "seats seats" "chips chips" "wager deal" "tools tools" "note note"; } }
 @media (prefers-reduced-motion: reduce) { .baccarat-felt .baccarat-bets label[data-placed="true"]::after { transition: none; } }
+.baccarat-hands { position: relative; }
+.baccarat-result-popup { --outcome-color: #a8d6ff; position: absolute; z-index: 12; top: 50%; left: 50%; translate: -50% -50%; width: min(370px, calc(100% - 8px)); box-sizing: border-box; padding: 13px 14px; border: 2px solid var(--outcome-color); border-radius: 14px; background: #072735f5; color: #f5edd5; text-align: center; box-shadow: 0 12px 30px #001722a6, 0 0 20px #d7d2a21a; pointer-events: none; animation: baccarat-result-in 5s ease both; }
+.baccarat-result-popup[data-winner="banker"] { --outcome-color: #ffb4ae; }
+.baccarat-result-popup[data-winner="tie"] { --outcome-color: #b8e4a7; }
+.baccarat-result-label { font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: #c9d5ce; }
+.baccarat-result-popup h3 { margin: 3px 0; font: 800 clamp(1.35rem, 3vw, 1.8rem)/1.15 system-ui, sans-serif; color: var(--outcome-color); }
+.baccarat-result-popup p { margin: 4px 0 0; font-size: .72rem; line-height: 1.4; }
+.baccarat-result-popup #baccaratResultReturn { margin-top: 7px; color: #becfc7; font-size: .62rem; }
+.baccarat-result-net { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 5px 10px; margin-top: 7px; }
+.baccarat-result-net span { color: #d1d8c8; font-size: .66rem; }
+.baccarat-result-net strong { color: #f0d493; font-size: 1.2rem; }
+.baccarat-result-popup[data-net="win"] .baccarat-result-net strong { color: #9ae5b1; }
+.baccarat-result-popup[data-net="lose"] .baccarat-result-net strong { color: #ffb4a7; }
+.baccarat-hands .hand-panel[data-result="win"] { outline: 2px solid #e9d398; outline-offset: 4px; border-radius: 10px; background: #acc58a0c; }
+.baccarat-hands .hand-panel[data-result="tie"] { outline: 1px solid #b8e4a7; outline-offset: 4px; border-radius: 10px; }
+@keyframes baccarat-result-in { 0% { opacity: 0; transform: scale(.92); } 5%, 94% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .baccarat-result-popup { animation: none; } }
 .baccarat-scoreboard .road-player { color: #99c4f0; }.baccarat-scoreboard .road-banker { color: #f0a2a2; }.baccarat-scoreboard .road-tie { color: #acd5a3; }
