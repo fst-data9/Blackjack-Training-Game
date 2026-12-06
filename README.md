@@ -92,7 +92,7 @@ Run `npm run test:baccarat` for the drawing and payout checks, and
 
 Open **Casino Games → Craps**, or `/casino-games/craps`, for a matching felt table
 with animated dice, an ON/OFF point puck, chip placement and roll explanations.
-Play Pass/Don't Pass, Come/Don't Come, their true odds, Place numbers or Field.
+Play Pass/Don't Pass, Come/Don't Come, their true odds, Place or Buy numbers, or Field.
 Click a chip then a spot, drag a chip, or use the labelled wager controls.
 Double-click/tap doubles an existing spot. Undo and Clear operate between rolls;
 established Pass/Come contracts cannot be removed. Betting locks while dice are
@@ -101,10 +101,29 @@ out, and Undo cannot reverse a roll. Rolls can also be watched without a wager.
 This table uses bar 12 for Don't bets, double Field payouts on 2 and 12,
 3×/4×/5× taking odds and a 6× flat-stake limit for lay odds. Place 6/8 require
 $6 units; other Place numbers require $5 units. Come flats and Don't Come/lay
-odds stay working on a new come-out; Place bets and Come odds are OFF.
+odds stay working on a new come-out; Place/Buy bets and Come odds are OFF.
 New Pass/Don't Pass flats are accepted only on the come-out. These are stated
 table choices; casino limits, Field payouts and working defaults vary.
-Proposition, hardway, buy and hop bets are outside this version.
+Buy bets pay true odds less a win-only commission of 5% of the stake, rounded
+up to whole dollars with a $1 minimum. Stakes stay up after wins. The default
+number modes are Buy 4/10 and Place 5/6/8/9; each number can switch modes without
+converting an existing wager. Both modes remain available in the betting editor.
+Proposition, hardway and hop bets are outside this version.
+
+Auto unit follows the latest successfully placed Pass/Don't Pass total, remembers
+it after settlement/removal, and defaults to $5. Place 6/8 recommendations are
+$6/$12/$18/$30 for $5/$10/$15/$25 bases. Selecting a chip or entering a custom
+amount overrides Auto unit until it is reselected. Additions round up to legal
+payout units; dragged chips preview their actual adjusted amount before release.
+Existing wagers do not resize when the base changes. Undo also restores the base.
+
+The playing view measures the browser's available width/height and responds to
+resizing, mobile browser chrome and orientation changes without scrolling the
+page during rolls. Rules, history, settings and compact-screen site navigation
+open in Table details. On short landscape screens, the custom betting editor
+also moves into that panel; chips, numbers, line bets, Undo, Clear and Roll stay
+on the table. Traveled contracts are marked C/DC over their number, listed in
+Table details, and selected (including attached odds) through the betting editor.
 
 Rules references are linked in the game: [MGM's guide](https://www.mgmresorts.com/en/gamesense/guide-to-craps.html),
 [BCLC's rules](https://www.casinosbc.com/content/dam/casinosbc/about-games/how-to-play/craps/Rules-For-Play-Craps.pdf)

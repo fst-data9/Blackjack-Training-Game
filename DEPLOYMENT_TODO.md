@@ -310,3 +310,14 @@ practice table's interaction setting rather than a universal mini-baccarat rule.
 
 Craps is page-memory practice only. It does not write hands, wagers or statistics
 to accounts. Proposition, hardway, buy and hop bets are outside this version.
+
+
+## Craps betting and viewport refinement (2026-12-06)
+
+- [x] Implement adjustable chip drops, remembered line-wager recommendations, and Buy bets on all six numbers with Buy 4/10 as the default.
+- [x] Implement win-only 5% Buy commission, rounded up to $1 chips with a $1 minimum, and document the chosen table rule.
+- [x] Replace the tall playing page with a viewport-aware table and a details/settings dialog, including compact phone portrait and landscape arrangements.
+- [x] Validate locally with Node 24: 19 Craps rules tests (including 1,000 seeded mixed rounds), the blackjack simulation, and 372 desktop/mobile browser scenarios across two batches. The mobile navigation scenario was updated for the details panel and passed on both projects when rerun. Layout checks cover 14 desktop/phone portrait/landscape sizes; live-bet previews were visually inspected.
+- [x] Obtain user approval of the completed refinement and staging deployment (2026-12-06).
+- [x] Obtain approval for the blocking PostgreSQL/Caddy package patches: upgrade existing BusyBox and OpenSSL packages within the current Alpine release. PR scans reported seven High findings in each image; no database schema or application-rule changes are required.
+- [ ] Deploy the reviewed refinement to staging after user approval; verify the deployed game.

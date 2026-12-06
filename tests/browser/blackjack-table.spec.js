@@ -182,7 +182,9 @@ test('casino and chart navigation preserve the blackjack cards, wager and next a
     await page.locator('[data-placeholder-content="casino-games"] .casino-game-nav a[href="/casino-games/craps"]').click();
     await expect(page.locator('#crapsHeading')).toBeVisible();
     await expect(page.locator('#gamePage')).toBeHidden();
-    await page.locator('.account-nav [data-placeholder-page="practice"]').click();
+    const practiceLink = page.locator('.account-nav [data-placeholder-page="practice"]');
+    if (!await practiceLink.isVisible()) await page.locator('#crapsDetailsOpen').click();
+    await practiceLink.click();
     await expect(page.locator('#playerHandsUI')).toHaveText(cards);
     await expect(page.locator('#bankrollAmt')).toHaveText(bankroll);
     await expect(page.locator('#standBtn')).toBeEnabled();

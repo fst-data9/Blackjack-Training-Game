@@ -23,13 +23,20 @@ test.beforeEach(async ({ page }) => {
     await page.goto(route);
     await expect(page.locator("#crapsHeading")).toBeVisible();
     await page.waitForFunction(() => Boolean(window.__CRAPS_TEST__));
-    await page.locator("#crapsPace").selectOption("quick");
+    await setPace(page, "quick");
 });
 
 test.afterEach(async ({ page }) => {
     expect(page.crapsErrors).toEqual([]);
     if (!page.allowBlackjackTracking) expect(page.crapsWrites).toEqual([]);
 });
+
+async function settings(page, action) {
+    await page.locator("#crapsDetailsOpen").click();
+    await action();
+    await page.locator("#crapsDetailsClose").click();
+}
+async function setPace(page, value) { await settings(page, () => page.locator("#crapsPace").selectOption(value)); }
 
 async function state(page) {
     return page.evaluate(() => window.__CRAPS_TEST__.getState());
@@ -192,13 +199,14 @@ test("Field resolves for one roll with double payouts on 2 and 12", async ({ pag
     await balances(page, 1015, 1015, 0);
 });
 
-test("illegal payout units and excessive odds are rejected without altering chips", async ({ page }) => {
+test("chip additions round to legal payout units and excessive odds remain rejected", async ({ page }) => {
     await select(page, "place:6", 5);
     const before = await state(page);
     await page.locator("#crapsAdd").click();
+    expect((await state(page)).bets["place:6"]).toBe(600);
+    await page.locator("#crapsUndo").click();
     expect(await state(page)).toEqual(before);
-    await expect(page.locator("#crapsStatus")).toContainText(/increment|unit/i);
-    await page.locator("#crapsUseUnit").click();
+    await settings(page, () => page.locator("#crapsUseUnit").click());
     await expect(page.locator("#crapsBetAmount")).toHaveValue("6");
     await page.locator("#crapsAdd").click();
     await expect(spot(page, "place:6")).toHaveAttribute("data-stake", "6");
@@ -267,7 +275,7 @@ test("custom stakes and betting spots can be operated using the keyboard", async
 
 test("dice close betting and controls remain locked until settlement finishes", async ({ page }) => {
     await add(page, "field", 5);
-    await page.locator("#crapsPace").selectOption("table");
+    await setPace(page, "table");
     await page.evaluate(() => window.__CRAPS_TEST__.setRolls([[6, 6]]));
     const start = new Date();
     await page.clock.install({ time: start });
@@ -285,7 +293,7 @@ test("dice close betting and controls remain locked until settlement finishes", 
 test("reset starts a fresh practice table and a page reload does not save wagers", async ({ page }) => {
     await add(page, "pass", 5);
     await roll(page, [2, 4]);
-    await page.locator("#crapsReset").click();
+    await settings(page, () => page.locator("#crapsReset").click());
     expect(await state(page)).toMatchObject({ bankroll: 100000, point: null, bets: {}, rollCount: 0, shooterNumber: 1 });
     await balances(page, 1000, 1000, 0);
     await expect(page.locator("#crapsHistory li")).toHaveCount(0);
@@ -305,6 +313,7 @@ test("Craps and Baccarat navigation preserves the table and blackjack starts tra
     await page.locator('[data-placeholder-content="casino-games"] .casino-game-nav a[href="/casino-games/craps"]').click();
     await expect(page.locator("#crapsHeading")).toBeVisible();
     expect(await state(page)).toEqual(saved);
+    await expectTableWithinViewport(page);
     expect(page.crapsWrites).toEqual([]);
     page.allowBlackjackTracking = true;
     await page.locator('[data-placeholder-content="craps"] .casino-game-nav a[href="/"]').click();
@@ -327,7 +336,7 @@ test("signed-in Craps also avoids account gameplay writes", async ({ page }) => 
     await page.reload();
     await expect(page.locator("#accountName")).toHaveText("Dice learner");
     await page.waitForFunction(() => Boolean(window.__CRAPS_TEST__));
-    await page.locator("#crapsPace").selectOption("quick");
+    await setPace(page, "quick");
     await add(page, "pass", 5);
     await roll(page, [5, 6]);
     await balances(page, 1005, 1005, 0);
@@ -432,13 +441,145 @@ test('the outcome names the roll, leaves the dice visible and cannot intercept a
     await expect(page.locator('#crapsOutcome')).toHaveCSS('pointer-events', 'none');
     await expect(page.locator('#crapsOutcome')).toHaveAttribute('aria-hidden', 'true');
     const banner = await page.locator('#crapsOutcome').boundingBox();
-    for (const id of ['crapsDie1', 'crapsDie2', 'crapsRollAgain']) {
+    for (const id of ['crapsDie1', 'crapsDie2']) {
         const box = await page.locator(`#${id}`).boundingBox();
-        expect(banner.y).toBeGreaterThanOrEqual(box.y + box.height);
+        expect(banner.y >= box.y + box.height || banner.x >= box.x + box.width).toBe(true);
     }
     await page.evaluate(() => window.__CRAPS_TEST__.setRolls([[3, 3]]));
-    await page.locator('#crapsRollAgain').click();
+    await page.locator('#crapsRoll').click();
     await expect(page.locator('#crapsOutcome')).toBeHidden();
     await expect(page.locator('#crapsOutcomeTitle')).toHaveText('Point 6 ON');
-    await expect(page.locator('#crapsRollAgain')).toBeEnabled();
+    await expect(page.locator('#crapsRoll')).toBeEnabled();
+});
+
+test('automatic units follow the latest line wager and default number modes recommend buying 4/10', async ({ page }) => {
+    for (const number of [4, 10]) {
+        await expect(spot(page, `buy:${number}`)).toBeVisible();
+        await expect(spot(page, `place:${number}`)).toBeHidden();
+    }
+    await add(page, 'pass', 10);
+    await page.locator('#crapsAuto').click();
+    await spot(page, 'place:6').click();
+    await expect(spot(page, 'place:6')).toHaveAttribute('data-stake', '12');
+    await expect(page.locator('#crapsBetAmount')).toHaveValue('12');
+    await roll(page, [3, 4]);
+    await expect(page.locator('#crapsBaseBet')).toHaveText('$10.00');
+    await spot(page, 'buy:4').click();
+    await expect(spot(page, 'buy:4')).toHaveAttribute('data-stake', '10');
+    expect((await state(page)).bets['place:6']).toBe(1200);
+    await page.locator('[data-craps-mode="4"]').click();
+    await expect(spot(page, 'place:4')).toBeVisible();
+    await expect(spot(page, 'buy:4')).toHaveAttribute('data-stake', '10');
+    await spot(page, 'place:4').click();
+    await expect(spot(page, 'place:4')).toHaveAttribute('data-stake', '10');
+    await add(page, 'dontPass', 25);
+    await page.locator('#crapsAuto').click();
+    await select(page, 'place:8');
+    await expect(page.locator('#crapsBetAmount')).toHaveValue('30');
+    await page.locator('#crapsUndo').click();
+    await expect(page.locator('#crapsBaseBet')).toHaveText('$10.00');
+});
+
+test('dragged chips preview the adjusted amount and settle Buy commission', async ({ page }, testInfo) => {
+    await dragChip(page, 5, 'place:6', testInfo.project.use.hasTouch);
+    await expect(spot(page, 'place:6')).toHaveAttribute('data-stake', '6');
+    await dragChip(page, 25, 'buy:4', testInfo.project.use.hasTouch);
+    await expect(spot(page, 'buy:4')).toHaveAttribute('data-stake', '25');
+    await roll(page, [2, 3]);
+    await roll(page, [2, 2]);
+    await balances(page, 1048, 1017, 31);
+    await expect(page.locator('#crapsReasons')).toContainText('after $2.00 commission');
+    await roll(page, [3, 4]);
+    await balances(page, 1017, 1017, 0);
+});
+
+test('a drag announces its actual adjusted amount before release', async ({ page }) => {
+    const chip = await page.locator('[data-craps-chip="5"]').boundingBox();
+    const target = await spot(page, 'place:8').boundingBox();
+    await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+    await expect(page.locator('.craps-drag-chip')).toHaveText('$6.00');
+    await expect(page.locator('#crapsStatus')).toContainText('Release to add $6.00 to Place 8');
+    await page.mouse.up();
+    expect((await state(page)).bets).toEqual({ 'place:8': 600 });
+});
+
+async function expectTableWithinViewport(page) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    for (const selector of ['#crapsTable', '#crapsRoll', '#crapsBetSelect', '#crapsBetAmount', '#crapsAdd', '#crapsRemove', '#crapsUndo', '#crapsClear', '#crapsDetailsOpen', '#crapsAuto', '[data-craps-chip="5"]', '[data-craps-bet="place:6"]', '[data-craps-bet="buy:10"]', '[data-craps-bet="pass"]', '[data-craps-bet="dontPass"]', '[data-craps-bet="field"]', '[data-craps-bet="come"]', '[data-craps-mode="4"]']) {
+        if (await page.locator(selector).evaluate(element => Boolean(element.closest('dialog')))) continue;
+        const box = await page.locator(selector).boundingBox();
+        const viewport = page.viewportSize();
+        expect(box, selector).not.toBeNull();
+        expect(box.x, selector).toBeGreaterThanOrEqual(0);
+        expect(box.y, selector).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, selector).toBeLessThanOrEqual(viewport.width + 1);
+        expect(box.y + box.height, selector).toBeLessThanOrEqual(viewport.height + 1);
+        const clear = await page.locator(selector).evaluate(element => {
+            const r = element.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return element === hit || element.contains(hit);
+        });
+        expect(clear, `${selector} must not be clipped or covered`).toBe(true);
+    }
+}
+
+test('table actions fit browser resizing and phone rotation without scrolling', async ({ page }) => {
+    for (const [width, height] of [[1366, 768], [1024, 768], [768, 768], [1280, 600], [1280, 900], [1920, 1080], [768, 1024], [375, 812], [390, 844], [320, 740], [375, 667], [320, 568], [844, 390], [667, 375]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => page.locator('[data-placeholder-content="craps"]').evaluate(element => Math.round(element.getBoundingClientRect().bottom))).toBeLessThanOrEqual(height + 1);
+        await expectTableWithinViewport(page);
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    await roll(page, [3, 3]);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expectTableWithinViewport(page);
+    await page.locator('#crapsDetailsOpen').click();
+    await expect(page.locator('#crapsDetails')).toBeVisible();
+    await expect(page.locator('#crapsDetailsClose')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#crapsDetails')).toBeHidden();
+    await expect(page.locator('#crapsDetailsOpen')).toBeFocused();
+});
+
+
+test('compact table navigation can open and close the account dialog', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator('#crapsDetailsOpen').click();
+    await page.locator('#crapsSiteMenu #openAuthBtn').click();
+    await expect(page.locator('#crapsDetails')).toBeHidden();
+    await expect(page.locator('#authOverlay')).toBeVisible();
+    await expect(page.locator('#loginForm input[name="email"]')).toBeFocused();
+    await page.locator('#loginForm input[name="email"]').fill('learner@example.test');
+    await page.locator('#closeAuthBtn').click();
+    await expect(page.locator('#authOverlay')).toBeHidden();
+    await expectTableWithinViewport(page);
+});
+
+test('invalid custom amounts report an error without breaking the table', async ({ page }) => {
+    for (const value of ['', '-1', '1.5', '9007199254740991']) {
+        const before = await state(page);
+        await page.locator('#crapsBetAmount').fill(value);
+        await page.locator('#crapsAdd').click();
+        expect(await state(page)).toEqual(before);
+        await expect(page.locator('#crapsStatus')).toContainText(/whole-dollar|positive|available|exceed/i);
+    }
+    await page.locator('#crapsAuto').click();
+    await spot(page, 'place:6').click();
+    await expect(spot(page, 'place:6')).toHaveAttribute('data-stake', '6');
+});
+
+
+test('landscape results stay inside the table and leave the Roll control unobscured', async ({ page }) => {
+    for (const [width, height] of [[844, 390], [667, 375]]) {
+        await page.setViewportSize({ width, height });
+        await roll(page, [2, 4]);
+        const banner = await page.locator('#crapsOutcome').boundingBox();
+        const table = await page.locator('#crapsTable').boundingBox();
+        const rollControl = await page.locator('#crapsRoll').boundingBox();
+        expect(banner.y).toBeGreaterThanOrEqual(table.y);
+        expect(banner.y + banner.height).toBeLessThanOrEqual(rollControl.y);
+        await expectTableWithinViewport(page);
+    }
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { POINTS, createGame, totalStake, betRules, placeBet, removeBet, resolveRoll } from "../craps-engine.js";
+import { POINTS, createGame, totalStake, betRules, placeBet, removeBet, resolveRoll, recommendedAmount, buyCommission } from "../craps-engine.js";
 
 const dice = total => total <= 7 ? [1, total - 1] : [6, total - 6];
 const roll = (state, total) => resolveRoll(state, dice(total));
@@ -279,7 +279,7 @@ test("seeded mixed play preserves the settlement ledger over 1000 rounds", () =>
     let state = createGame(1000000), seed = 20261130;
     const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
     for (let round = 0; round < 1000; round++) {
-        const candidates = ["pass", "dontPass", "come", "dontCome", "field", "passOdds", "dontPassOdds", ...POINTS.flatMap(number => [`place:${number}`, `comeOdds:${number}`, `dontComeOdds:${number}`])];
+        const candidates = ["pass", "dontPass", "come", "dontCome", "field", "passOdds", "dontPassOdds", ...POINTS.flatMap(number => [`place:${number}`, `buy:${number}`, `comeOdds:${number}`, `dontComeOdds:${number}`])];
         for (const key of candidates) {
             const rule = betRules(state, key);
             if (rule.allowed && random() < .2) state = placeBet(state, key, rule.increment);
@@ -294,4 +294,57 @@ test("seeded mixed play preserves the settlement ledger over 1000 rounds", () =>
         assert.ok(Number.isSafeInteger(state.bankroll) && state.bankroll >= 0);
         assert.deepEqual(input, previous);
     }
+});
+
+test("line wager recommendations round up and survive settlement/removal without altering other bets", () => {
+    for (const [base, outside, inside] of [[500, 500, 600], [1000, 1000, 1200], [1500, 1500, 1800], [2500, 2500, 3000]]) {
+        for (const side of ["pass", "dontPass"]) {
+            const placed = placeBet(createGame(), "place:6", 600);
+            const line = placeBet(placed, side, base);
+            assert.equal(line.baseBet, base);
+            assert.equal(recommendedAmount(line, "place:5"), outside);
+            assert.equal(recommendedAmount(line, "place:6"), inside);
+            assert.equal(recommendedAmount(line, "place:8"), inside);
+            assert.equal(recommendedAmount(line, "buy:4"), base);
+            assert.equal(removeBet(line, side).baseBet, base);
+            assert.equal(roll(line, 7).baseBet, base);
+            assert.equal(line.bets["place:6"], 600);
+        }
+    }
+    const line = placeBet(placeBet(createGame(), "pass", 500), "pass", 500);
+    assert.equal(line.baseBet, 1000);
+    assert.equal(recommendedAmount(line, "place:6", 2500), 3000);
+    for (const invalid of [0, -1, Infinity, NaN]) assert.throws(() => recommendedAmount(line, "place:6", invalid));
+});
+
+test("Buy bets pay true odds less rounded win-only commission on all six numbers", () => {
+    for (const number of POINTS) {
+        const key = `buy:${number}`, ratio = [4, 10].includes(number) ? 2 : [5, 9].includes(number) ? 1.5 : 1.2;
+        for (const stake of [1000, 2000, 3000, 10000]) {
+            const before = placeBet(atPoint(number === 4 ? 10 : 4), key, stake);
+            const snapshot = structuredClone(before);
+            const won = roll(before, number), lost = roll(before, 7);
+            const fee = Math.max(100, Math.ceil(stake / 2000) * 100);
+            assert.equal(result(won, key).net, stake * ratio - fee);
+            assert.equal(result(won, key).commission, fee);
+            assert.equal(won.bets[key], stake);
+            assert.equal(result(lost, key).net, -stake);
+            assert.equal(result(lost, key).commission, undefined);
+            assert.equal(lost.bets[key], undefined);
+            for (const next of [won, lost]) assert.equal(wealth(next) - wealth(before), next.lastRoll.net);
+            assert.deepEqual(before, snapshot);
+        }
+        const off = placeBet(createGame(), key, 1000);
+        for (const total of [number, 7]) {
+            const next = roll(off, total);
+            assert.equal(next.bets[key], 1000);
+            assert.equal(result(next, key), undefined);
+            assert.equal(betRules(off, key).working, false);
+        }
+        assert.equal(removeBet(off, key).bankroll, 100000);
+    }
+    assert.equal(buyCommission(500), 100);
+    assert.equal(buyCommission(2500), 200);
+    assert.throws(() => placeBet(createGame(), "buy:5", 500), /increments/);
+    assert.throws(() => placeBet(createGame(), "buy:6", 600), /increments/);
 });
