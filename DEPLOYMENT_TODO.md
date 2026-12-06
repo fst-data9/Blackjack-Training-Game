@@ -320,4 +320,13 @@ to accounts. Proposition, hardway, buy and hop bets are outside this version.
 - [x] Validate locally with Node 24: 19 Craps rules tests (including 1,000 seeded mixed rounds), the blackjack simulation, and 372 desktop/mobile browser scenarios across two batches. The mobile navigation scenario was updated for the details panel and passed on both projects when rerun. Layout checks cover 14 desktop/phone portrait/landscape sizes; live-bet previews were visually inspected.
 - [x] Obtain user approval of the completed refinement and staging deployment (2026-12-06).
 - [x] Obtain approval for the blocking PostgreSQL/Caddy package patches: upgrade existing BusyBox and OpenSSL packages within the current Alpine release. PR scans reported seven High findings in each image; no database schema or application-rule changes are required.
-- [ ] Deploy the reviewed refinement to staging after user approval; verify the deployed game.
+- [x] Merge PR #101 into dev as 367cce5 and deploy staging through successful CI run 47647470525 (2026-12-06). Both PR container scans passed after the approved package patches; both PR and release runs passed all 372 browser checks. Live HTTPS/API/database health, approved asset hashes, desktop mouse and mobile touch drops, automatic units, Buy mode, undo, bankroll accounting and portrait/landscape viewport checks passed. Practice checks made no account/gameplay API writes.
+
+
+## Craps roll-result popup (2026-12-07)
+
+- [x] Obtain approval for a prominent per-roll popup matching the other casino games: signed aggregate win/loss, neutral/unresolved results, dice and point information, five-second fade and click-through controls.
+- [x] Implement the popup over the betting layout, leaving dice and primary controls visible and preserving the accessible status summary.
+- [x] Pass all 96 Craps/blackjack-table desktop/mobile browser regressions, including mixed net results, Buy commission, five-second expiry, accessible summary/focus, immediate reroll, click-through betting and 14 viewport sizes. Confirm full-opacity fade-in in 16 result-state checks and inspect win/loss/neutral previews at 1366×768, 375×812, 320×568 and 667×375.
+- [x] Obtain approval of the completed popup and its staging deployment (2026-12-07).
+- [ ] Publish the popup through a pull request into dev, pass required checks, deploy staging and verify the live popup.

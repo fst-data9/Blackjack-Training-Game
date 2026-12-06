@@ -125,6 +125,14 @@ also moves into that panel; chips, numbers, line bets, Undo, Clear and Roll stay
 on the table. Traveled contracts are marked C/DC over their number, listed in
 Table details, and selected (including attached odds) through the betting editor.
 
+Every roll shows a centred result popup over the betting layout: You won / You
+lost with the net across all settled bets after Buy commission, No net change
+for a zero-net settlement, or No bets decided for unresolved/watched rolls.
+The dice total and point/seven-out call remain visible. The popup fades after
+five seconds, clears on the next roll/reset and lets clicks pass through;
+it never moves focus or scrolls the page. Its summary remains in the status
+region and Table details after fading.
+
 Rules references are linked in the game: [MGM's guide](https://www.mgmresorts.com/en/gamesense/guide-to-craps.html),
 [BCLC's rules](https://www.casinosbc.com/content/dam/casinosbc/about-games/how-to-play/craps/Rules-For-Play-Craps.pdf)
 and [Massachusetts approved rules](https://massgaming.com/wp-content/uploads/Rules-Craps-and-Mini-Craps-10-08-2020.pdf).

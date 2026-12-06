@@ -245,10 +245,20 @@ function renderRoll() {
     rollHistory.unshift({ ...roll, pointAfter: game.point }); rollHistory = rollHistory.slice(0, 20);
     byId("crapsHistory").replaceChildren(...rollHistory.map(item => { const li = document.createElement("li"); li.textContent = `${item.dice.join(" + ")} = ${item.total} · ${item.sevenOut ? "seven-out" : item.comeOut ? "come-out" : "point roll"} · ${item.net > 0 ? "+" : ""}${money(item.net)}`; li.dataset.total = String(item.total); return li; }));
     clearTimeout(outcomeTimer);
-    byId("crapsOutcomeTitle").textContent = roll.sevenOut ? "Seven out" : roll.comeOut && game.point !== null ? `Point ${game.point} ON` : !roll.comeOut && game.point === null ? "Point made" : `Rolled ${roll.total}`;
-    byId("crapsOutcomeNet").textContent = `${roll.net > 0 ? "+" : ""}${money(roll.net)} net · ${game.settlements.length ? "decided bets settled" : "no bets decided"}`;
-    byId("crapsOutcome").dataset.net = roll.net > 0 ? "win" : roll.net < 0 ? "lose" : "push";
-    byId("crapsOutcome").hidden = false; outcomeTimer = setTimeout(() => { byId("crapsOutcome").hidden = true; }, 5000);
+    const result = roll.net > 0 ? "win" : roll.net < 0 ? "lose" : "push";
+    const decided = game.settlements.length, commission = game.settlements.reduce((total, bet) => total + (bet.commission || 0), 0);
+    const tableCall = roll.sevenOut ? "Seven out" : roll.comeOut && game.point !== null ? `Point ${game.point} ON` : !roll.comeOut && game.point === null ? "Point made" : roll.comeOut ? "Come-out" : `Point ${game.point} ON`;
+    byId("crapsOutcomeTitle").textContent = result === "win" ? "You won" : result === "lose" ? "You lost" : decided ? "No net change" : "No bets decided";
+    byId("crapsOutcomeIcon").textContent = { win: "↑", lose: "↓", push: "=" }[result];
+    byId("crapsOutcomeNet").textContent = `${roll.net > 0 ? "+" : ""}${money(roll.net)}`;
+    byId("crapsOutcomeDice").textContent = `${roll.dice.join(" + ")} = ${roll.total} · ${tableCall}`;
+    byId("crapsOutcomeDetail").textContent = decided
+        ? `${decided} bet ${decided === 1 ? "result" : "results"}${commission ? ` · ${money(commission)} commission included` : ""}`
+        : totalStake(game) ? "Unresolved wagers stay on the table." : "Watching this roll · no wagers placed.";
+    const popup = byId("crapsOutcome");
+    popup.dataset.net = result; popup.hidden = false;
+    for (const animation of popup.getAnimations()) animation.currentTime = 0;
+    outcomeTimer = setTimeout(() => { popup.hidden = true; }, 5000);
     announce(`${call} ${game.messages.slice(1).map(humanMessage).join(" ")} Net this roll: ${money(roll.net)}.`);
 }
 rollButton.addEventListener("click", () => {
