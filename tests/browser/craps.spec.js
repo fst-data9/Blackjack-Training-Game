@@ -436,19 +436,20 @@ test('the outcome names the roll, leaves the dice visible and cannot intercept a
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await add(page, 'pass', 10);
     await roll(page, [3, 4]);
-    await expect(page.locator('#crapsOutcomeTitle')).toHaveText('Rolled 7');
-    await expect(page.locator('#crapsOutcomeNet')).toContainText('+$10.00 net');
+    await expect(page.locator('#crapsOutcomeTitle')).toHaveText('You won');
+    await expect(page.locator('#crapsOutcomeNet')).toHaveText('+$10.00');
     await expect(page.locator('#crapsOutcome')).toHaveCSS('pointer-events', 'none');
     await expect(page.locator('#crapsOutcome')).toHaveAttribute('aria-hidden', 'true');
     const banner = await page.locator('#crapsOutcome').boundingBox();
     for (const id of ['crapsDie1', 'crapsDie2']) {
         const box = await page.locator(`#${id}`).boundingBox();
-        expect(banner.y >= box.y + box.height || banner.x >= box.x + box.width).toBe(true);
+        expect(banner.y >= box.y + box.height || banner.x >= box.x + box.width || banner.y + banner.height <= box.y || banner.x + banner.width <= box.x).toBe(true);
     }
     await page.evaluate(() => window.__CRAPS_TEST__.setRolls([[3, 3]]));
     await page.locator('#crapsRoll').click();
     await expect(page.locator('#crapsOutcome')).toBeHidden();
-    await expect(page.locator('#crapsOutcomeTitle')).toHaveText('Point 6 ON');
+    await expect(page.locator('#crapsOutcomeTitle')).toHaveText('No bets decided');
+    await expect(page.locator('#crapsOutcomeDice')).toContainText('6 · Point 6 ON');
     await expect(page.locator('#crapsRoll')).toBeEnabled();
 });
 
@@ -580,6 +581,99 @@ test('landscape results stay inside the table and leave the Roll control unobscu
         const rollControl = await page.locator('#crapsRoll').boundingBox();
         expect(banner.y).toBeGreaterThanOrEqual(table.y);
         expect(banner.y + banner.height).toBeLessThanOrEqual(rollControl.y);
+        await expectTableWithinViewport(page);
+    }
+});
+
+
+for (const scenario of [
+    { name: 'winning Pass wager', bets: [['pass', 10]], dice: [3, 4], title: 'You won', net: '+$10.00', result: 'win' },
+    { name: 'losing Pass wager', bets: [['pass', 10]], dice: [1, 1], title: 'You lost', net: '-$10.00', result: 'lose' },
+    { name: 'mixed wagers with positive net', bets: [['pass', 10], ['dontPass', 5]], dice: [3, 4], title: 'You won', net: '+$5.00', result: 'win' },
+    { name: 'mixed wagers with negative net', bets: [['pass', 5], ['dontPass', 10]], dice: [3, 4], title: 'You lost', net: '-$5.00', result: 'lose' },
+    { name: 'offsetting wins and losses', bets: [['pass', 10], ['dontPass', 10]], dice: [3, 4], title: 'No net change', net: '$0.00', result: 'push' },
+    { name: 'bar-12 push', bets: [['dontPass', 10]], dice: [6, 6], title: 'No net change', net: '$0.00', result: 'push' },
+    { name: 'unresolved wagers', bets: [['place:6', 6]], dice: [2, 3], title: 'No bets decided', net: '$0.00', result: 'push', detail: 'Unresolved wagers stay on the table.' },
+    { name: 'watching without wagers', bets: [], dice: [3, 4], title: 'No bets decided', net: '$0.00', result: 'push', detail: 'Watching this roll' },
+]) test(`roll popup reports ${scenario.name}`, async ({ page }) => {
+    for (const [key, dollars] of scenario.bets) await add(page, key, dollars);
+    await roll(page, scenario.dice);
+    await expect(page.locator('#crapsOutcome')).toBeVisible();
+    await expect(page.locator('#crapsOutcome')).toHaveAttribute('data-net', scenario.result);
+    await expect(page.locator('#crapsOutcome')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#crapsOutcomeTitle')).toHaveText(scenario.title);
+    await expect(page.locator('#crapsOutcomeNet')).toHaveText(scenario.net);
+    await expect(page.locator('#crapsOutcomeDice')).toContainText(`${scenario.dice.join(' + ')} = ${scenario.dice[0] + scenario.dice[1]}`);
+    if (scenario.detail) await expect(page.locator('#crapsOutcomeDetail')).toContainText(scenario.detail);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('roll popup includes Buy commission in the combined net', async ({ page }) => {
+    await roll(page, [2, 3]);
+    await add(page, 'buy:4', 25);
+    await add(page, 'field', 10);
+    await roll(page, [2, 2]);
+    await expect(page.locator('#crapsOutcomeTitle')).toHaveText('You won');
+    await expect(page.locator('#crapsOutcomeNet')).toHaveText('+$58.00');
+    await expect(page.locator('#crapsOutcomeDetail')).toHaveText('2 bet results · $2.00 commission included');
+    await balances(page, 1058, 1033, 25);
+});
+
+test('roll popup fades after five seconds and preserves focus and the accessible summary', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
+    await add(page, 'pass', 10);
+    await roll(page, [3, 4]);
+    const focused = await page.evaluate(() => document.activeElement.id);
+    await page.clock.runFor(4300);
+    await expect(page.locator('#crapsOutcome')).toBeVisible();
+    await page.clock.runFor(1000);
+    await expect(page.locator('#crapsOutcome')).toBeHidden();
+    await expect(page.locator('#crapsStatus')).toContainText('Net this roll: $10.00');
+    expect(await page.evaluate(() => document.activeElement.id)).toBe(focused);
+});
+
+test('chips can still be placed through the visible roll popup', async ({ page }, testInfo) => {
+    await roll(page, [3, 4]);
+    const target = await page.evaluate(() => {
+        const overlay = document.getElementById('crapsOutcome').getBoundingClientRect();
+        for (const button of document.querySelectorAll('.craps-layout [data-craps-bet]')) {
+            if (button.hidden || button.dataset.unavailable === 'true') continue;
+            const box = button.getBoundingClientRect();
+            const left = Math.max(box.left, overlay.left), right = Math.min(box.right, overlay.right);
+            const top = Math.max(box.top, overlay.top), bottom = Math.min(box.bottom, overlay.bottom);
+            if (right - left > 10 && bottom - top > 10) return { key: button.dataset.crapsBet, x: (left + right) / 2, y: (top + bottom) / 2 };
+        }
+    });
+    expect(target).toBeTruthy();
+    const before = await state(page);
+    if (testInfo.project.use.hasTouch) await page.touchscreen.tap(target.x, target.y);
+    else await page.mouse.click(target.x, target.y);
+    await expect.poll(async () => (await state(page)).bets[target.key] || 0).toBeGreaterThan(before.bets[target.key] || 0);
+    await expect(page.locator('#crapsOutcome')).toBeVisible();
+});
+
+test('roll popup stays centred on the layout and clear of dice and primary controls at all viewport sizes', async ({ page }) => {
+    const start = new Date();
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 1000));
+    await page.evaluate(() => window.__CRAPS_TEST__.setRolls([[3, 4]]));
+    await page.locator('#crapsRoll').click();
+    await page.clock.runFor(700);
+    for (const [width, height] of [[1366, 768], [1024, 768], [768, 768], [1280, 600], [1280, 900], [1920, 1080], [768, 1024], [375, 812], [390, 844], [320, 740], [375, 667], [320, 568], [844, 390], [667, 375]]) {
+        await page.setViewportSize({ width, height });
+        await expect(page.locator('#crapsOutcome')).toBeVisible();
+        const popup = await page.locator('#crapsOutcome').boundingBox(), layout = await page.locator('.craps-layout').boundingBox();
+        expect(popup.x).toBeGreaterThanOrEqual(layout.x);
+        expect(popup.y).toBeGreaterThanOrEqual(layout.y);
+        expect(popup.x + popup.width).toBeLessThanOrEqual(layout.x + layout.width);
+        expect(popup.y + popup.height).toBeLessThanOrEqual(layout.y + layout.height);
+        expect(Math.abs(popup.x + popup.width / 2 - (layout.x + layout.width / 2))).toBeLessThan(1);
+        expect(Math.abs(popup.y + popup.height / 2 - (layout.y + layout.height / 2))).toBeLessThan(1);
+        for (const id of ['crapsDie1', 'crapsDie2', 'crapsRoll', 'crapsAuto']) {
+            const box = await page.locator(`#${id}`).boundingBox();
+            expect(popup.x + popup.width <= box.x || popup.x >= box.x + box.width || popup.y + popup.height <= box.y || popup.y >= box.y + box.height).toBe(true);
+        }
         await expectTableWithinViewport(page);
     }
 });
