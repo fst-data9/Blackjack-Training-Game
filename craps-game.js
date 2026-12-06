@@ -1,17 +1,18 @@
-import { POINTS, createGame, placeBet, removeBet, resolveRoll, totalStake, betRules } from "./craps-engine.js";
+import { POINTS, createGame, placeBet, removeBet, resolveRoll, totalStake, betRules, recommendedAmount } from "./craps-engine.js";
 
 const byId = id => document.getElementById(id);
 const table = byId("crapsTable"), layout = table.querySelector(".craps-layout");
 const amount = byId("crapsBetAmount"), select = byId("crapsBetSelect"), rollButton = byId("crapsRoll");
 const money = cents => (cents / 100).toLocaleString("en-AU", { style: "currency", currency: "AUD" });
-const baseKeys = ["pass", "dontPass", "come", "dontCome", "field", "passOdds", "dontPassOdds", ...POINTS.map(n => `place:${n}`)];
+const baseKeys = ["pass", "dontPass", "come", "dontCome", "field", "passOdds", "dontPassOdds", ...POINTS.flatMap(n => [`place:${n}`, `buy:${n}`])];
 const labels = { pass: "Pass line", dontPass: "Don’t Pass", come: "Come", dontCome: "Don’t Come", field: "Field", passOdds: "Pass odds", dontPassOdds: "Don’t Pass odds" };
 function labelFor(key) {
     if (labels[key]) return labels[key];
     const [kind, number] = key.split(":");
-    return `${({ place: "Place", come: "Come", dontCome: "Don’t Come", comeOdds: "Come odds", dontComeOdds: "Don’t Come odds" })[kind]} ${number}`;
+    return `${({ place: "Place", buy: "Buy", come: "Come", dontCome: "Don’t Come", comeOdds: "Come odds", dontComeOdds: "Don’t Come odds" })[kind]} ${number}`;
 }
 function explain(key) {
+    if (key.startsWith("buy:")) return "Pays true odds: 2:1 on 4/10, 3:2 on 5/9, 6:5 on 6/8, less 5% of the stake on wins only ($1 minimum, rounded up to whole dollars). The stake stays up after a win. OFF on come-out rolls.";
     if (key.startsWith("place:")) return "Wins at the printed payout when its number rolls before 7 while working. The stake stays up after a win. OFF on come-out rolls.";
     if (key.startsWith("comeOdds:") || key === "passOdds") return "True odds behind an established contract. Pays 2:1 on 4/10, 3:2 on 5/9, 6:5 on 6/8, with 3×/4×/5× limits. Come odds are OFF on come-out rolls.";
     if (key.startsWith("dontComeOdds:") || key === "dontPassOdds") return "Lay true odds behind a Don’t contract: 1:2 on 4/10, 2:3 on 5/9, 5:6 on 6/8. Maximum stake is 6× the flat. Don’t Come odds keep working on come-out rolls.";
@@ -20,10 +21,12 @@ function explain(key) {
     return ({ pass: "On the come-out, 7/11 wins and 2/3/12 loses. Any other total sets the point; then make that point before 7. The established flat contract stays up until decided.", dontPass: "On the come-out, 2/3 wins, 7/11 loses and 12 pushes. With a point established, win on 7 before the point. New flat bets are frozen after the point on this table.", come: "Available once a table point is ON. Your next roll wins on 7/11, loses on 2/3/12, or travels to its own number. It then wins on that number before 7, independently of the table point.", dontCome: "Available once a table point is ON. Your next roll wins on 2/3, loses on 7/11, pushes on 12, or travels to its own number. Then win on 7 before that number.", field: "One roll only: 3, 4, 9, 10 or 11 pays 1:1. This table pays double on both 2 and 12. A 5, 6, 7 or 8 loses." })[key];
 }
 function humanMessage(text) {
-    return text.replace(/^(dontComeOdds:\d+|comeOdds:\d+|dontCome:\d+|come:\d+|place:\d+|dontPassOdds|passOdds|dontPass|dontCome|pass|come|field)(?=:|\s)/, key => labelFor(key));
+    return text.replace(/^(dontComeOdds:\d+|comeOdds:\d+|dontCome:\d+|come:\d+|place:\d+|buy:\d+|dontPassOdds|passOdds|dontPass|dontCome|pass|come|field)(?=:|\s)/, key => labelFor(key));
 }
 
 let game = createGame(), selected = "pass", busy = false, undo = [], queuedRolls = [];
+let autoUnit = true;
+const numberModes = Object.fromEntries(POINTS.map(n => [n, [4, 10].includes(n) ? "buy" : "place"]));
 let rollHistory = [], pendingTap = null, drag = null, outcomeTimer = null;
 const suppressChipClick = new WeakSet();
 const isVisible = () => !document.querySelector('[data-placeholder-content="craps"]').hidden;
@@ -34,7 +37,24 @@ function chipCents() {
     if (!Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(value * 100)) throw new Error("Choose a positive whole-dollar chip amount.");
     return value * 100;
 }
-function selectKey(key) { selected = key; render(false); }
+function selectKey(key, useDefault = autoUnit) {
+    selected = key;
+    if (/^(place|buy):/.test(key)) { const [kind, number] = key.split(":"); numberModes[number] = kind; }
+    if (useDefault) amount.value = String(recommendedAmount(game, key) / 100);
+    render(false);
+}
+function adjustedAmount(key, requested = chipCents()) { return recommendedAmount(game, key, requested); }
+function useAutoUnit() { autoUnit = true; selectKey(selected, true); }
+byId("crapsAuto").addEventListener("click", useAutoUnit);
+byId("crapsDetailsOpen").addEventListener("click", () => { flushTap(); cancelDrag(true); byId("crapsDetails").showModal(); });
+byId("crapsDetailsClose").addEventListener("click", () => byId("crapsDetails").close());
+for (const button of layout.querySelectorAll("[data-craps-mode]")) button.addEventListener("click", () => {
+    if (busy) return;
+    flushTap();
+    const number = button.dataset.crapsMode, kind = numberModes[number] === "buy" ? "place" : "buy";
+    numberModes[number] = kind; selectKey(`${kind}:${number}`);
+    announce(`${labelFor(selected)} selected. Existing bets keep their original type and amount.`);
+});
 function contracts() {
     for (const number of POINTS) {
         const container = layout.querySelector(`[data-craps-contracts="${number}"]`), keys = [];
@@ -46,6 +66,12 @@ function contracts() {
             button.textContent = labelFor(key);
         }
     }
+    for (const number of POINTS) {
+        const heading = layout.querySelector(`[data-number="${number}"] .craps-number-heading`);
+        const active = ["come", "dontCome"].filter(kind => game.bets[`${kind}:${number}`]);
+        if (active.length) { heading.dataset.contracts = active.map(kind => kind === "come" ? "C" : "DC").join("/"); heading.title = active.map(kind => `${labelFor(`${kind}:${number}`)}: ${money(game.bets[`${kind}:${number}`])}`).join("; "); }
+        else { delete heading.dataset.contracts; heading.removeAttribute("title"); }
+    }
     const keys = [...baseKeys, ...Object.keys(game.bets).filter(key => /^(come|dontCome|comeOdds|dontComeOdds):/.test(key))];
     for (const number of POINTS) for (const side of ["come", "dontCome"]) if (game.bets[`${side}:${number}`] && !keys.includes(`${side}Odds:${number}`)) keys.push(`${side}Odds:${number}`);
     for (const option of [...select.options]) if (!keys.includes(option.value)) option.remove();
@@ -54,6 +80,7 @@ function contracts() {
 }
 function render(reconcile = true) {
     if (reconcile) contracts();
+    if (autoUnit) amount.value = String(recommendedAmount(game, selected) / 100);
     const stake = totalStake(game), rule = betRules(game, selected);
     byId("crapsBankroll").textContent = money(game.bankroll + stake);
     byId("crapsAvailable").textContent = money(game.bankroll);
@@ -63,6 +90,22 @@ function render(reconcile = true) {
     if (puck.parentElement !== puckTarget) puckTarget.append(puck);
     puck.textContent = game.point === null ? "OFF" : "ON"; puck.dataset.on = String(game.point !== null);
     for (const number of POINTS) layout.querySelector(`[data-number="${number}"]`).dataset.point = String(game.point === number);
+    byId("crapsBaseBet").textContent = money(game.baseBet);
+    byId("crapsAuto").setAttribute("aria-pressed", String(autoUnit));
+    try { byId("crapsRecommendation").textContent = `${labelFor(selected)} · add ${money(adjustedAmount(selected))}`; }
+    catch { byId("crapsRecommendation").textContent = "Choose a positive whole-dollar amount."; }
+    for (const number of POINTS) {
+        const mode = numberModes[number], toggle = layout.querySelector(`[data-craps-mode="${number}"]`);
+        toggle.textContent = `${mode === "buy" ? "Buy" : "Place"} ⇄`;
+        toggle.setAttribute("aria-label", `Switch ${number} to ${mode === "buy" ? "Place" : "Buy"}`);
+        toggle.disabled = busy;
+        for (const kind of ["place", "buy"]) {
+            const button = layout.querySelector(`[data-craps-bet="${kind}:${number}"]`);
+            button.hidden = kind !== mode;
+            const ratio = kind === "buy" ? ([4, 10].includes(number) ? "2:1" : [5, 9].includes(number) ? "3:2" : "6:5") : ([4, 10].includes(number) ? "9:5" : [5, 9].includes(number) ? "7:5" : "7:6");
+            button.querySelector("small").textContent = `${ratio}${kind === "buy" ? " − vig" : ""}`;
+        }
+    }
     select.value = selected;
     for (const button of layout.querySelectorAll("[data-craps-bet]")) {
         const key = button.dataset.crapsBet, current = game.bets[key] || 0, rules = betRules(game, key);
@@ -71,12 +114,12 @@ function render(reconcile = true) {
         button.setAttribute("aria-label", `${labelFor(key)}: ${money(current)} on the table${current && !rules.working ? ", OFF this come-out" : ""}. Select to add chips.`);
         button.disabled = busy;
     }
-    for (const control of [select, amount, byId("crapsPace"), byId("crapsReset"), ...table.querySelectorAll("[data-craps-chip]")]) control.disabled = busy;
+    for (const control of [select, amount, byId("crapsPace"), byId("crapsReset"), byId("crapsAuto"), ...table.querySelectorAll("[data-craps-chip]")]) control.disabled = busy;
     for (const chip of table.querySelectorAll("[data-craps-chip]")) chip.setAttribute("aria-pressed", String(chip.dataset.crapsChip === amount.value));
     byId("crapsAdd").disabled = busy || !rule.allowed;
     byId("crapsRemove").disabled = busy || !rule.removable;
     byId("crapsUseUnit").disabled = busy || !rule.allowed;
-    byId("crapsUseUnit").textContent = `Use ${money(rule.increment)} unit`;
+    byId("crapsUseUnit").textContent = `Use ${money(recommendedAmount(game, selected))} recommended unit`;
     byId("crapsUndo").disabled = busy || undo.length === 0;
     byId("crapsClear").disabled = busy || !Object.keys(game.bets).some(key => betRules(game, key).removable);
     rollButton.disabled = busy; rollButton.textContent = busy ? "Dice are out…" : stake ? "Roll dice" : "Roll dice · watch";
@@ -94,7 +137,11 @@ function change(edit, success) {
     try { const next = edit(game); if (next !== game) { undo.push(game); game = next; } render(); announce(success || humanMessage(game.messages[0])); return true; }
     catch (error) { announce(error.message); return false; }
 }
-function add(key, value) { return change(state => placeBet(state, key, value)); }
+function add(key, value) {
+    const changed = change(state => placeBet(state, key, value), `Added ${money(value)} to ${labelFor(key)}.`);
+    if (changed && autoUnit) selectKey(selected, true);
+    return changed;
+}
 function double(key) {
     if (busy) return;
     if (!game.bets[key]) return announce("Place a wager on this spot before doubling it.");
@@ -103,9 +150,9 @@ function double(key) {
 function cancelTap() { if (pendingTap) clearTimeout(pendingTap.timer); pendingTap = null; }
 function flushTap() { const tap = pendingTap; cancelTap(); if (tap) add(tap.key, tap.value); }
 select.addEventListener("change", () => { const key = select.value; flushTap(); selectKey(key); });
-amount.addEventListener("input", () => render(false));
-byId("crapsUseUnit").addEventListener("click", () => { if (!busy) { amount.value = String(betRules(game, selected).increment / 100); render(false); } });
-byId("crapsAdd").addEventListener("click", () => { flushTap(); if (!busy) { try { add(selected, chipCents()); } catch (error) { announce(error.message); } } });
+amount.addEventListener("input", () => { autoUnit = false; render(false); });
+byId("crapsUseUnit").addEventListener("click", () => { if (!busy) useAutoUnit(); });
+byId("crapsAdd").addEventListener("click", () => { flushTap(); if (!busy) { try { add(selected, adjustedAmount(selected)); } catch (error) { announce(error.message); } } });
 byId("crapsRemove").addEventListener("click", () => { flushTap(); change(state => removeBet(state, selected)); });
 byId("crapsUndo").addEventListener("click", () => { flushTap(); if (!busy && undo.length) { game = undo.pop(); render(); announce("Last chip change undone."); } });
 byId("crapsClear").addEventListener("click", () => {
@@ -120,8 +167,11 @@ layout.addEventListener("click", event => {
     const button = event.target.closest("[data-craps-bet]"); if (!button || busy) return;
     if (skipClick) { skipClick = false; return; }
     if (event.detail > 1) return;
-    flushTap(); selectKey(button.dataset.crapsBet);
-    try { pendingTap = { key: selected, value: chipCents(), timer: setTimeout(flushTap, 500) }; } catch (error) { announce(error.message); }
+    try {
+        const value = autoUnit ? recommendedAmount(game, button.dataset.crapsBet) : chipCents();
+        flushTap(); selectKey(button.dataset.crapsBet);
+        pendingTap = { key: selected, value: adjustedAmount(selected, value), timer: setTimeout(flushTap, 500) };
+    } catch (error) { announce(error.message); }
 });
 layout.addEventListener("pointerup", event => {
     lastPointer = event.pointerType;
@@ -150,7 +200,7 @@ for (const button of table.querySelectorAll("[data-craps-chip]")) {
     button.draggable = false;
     button.addEventListener("click", event => {
         if (suppressChipClick.has(button) && event.detail !== 0) { suppressChipClick.delete(button); return; }
-        if (!busy) { flushTap(); amount.value = button.dataset.crapsChip; render(false); }
+        if (!busy) { flushTap(); autoUnit = false; amount.value = button.dataset.crapsChip; render(false); }
     });
     button.addEventListener("pointerdown", event => {
         if (busy || event.button !== 0 || event.isPrimary === false) return;
@@ -164,11 +214,13 @@ for (const button of table.querySelectorAll("[data-craps-chip]")) {
         if (!drag.ghost) { drag.ghost = document.createElement("span"); drag.ghost.className = "craps-drag-chip"; drag.ghost.textContent = button.textContent; drag.ghost.setAttribute("aria-hidden", "true"); drag.ghost.style.backgroundColor = getComputedStyle(button).backgroundColor; document.body.append(drag.ghost); }
         drag.ghost.style.left = `${Math.max(0, Math.min(innerWidth - 48, event.clientX - 24))}px`; drag.ghost.style.top = `${Math.max(0, Math.min(innerHeight - 48, event.clientY - 24))}px`;
         const target = dropAt(event.clientX, event.clientY);
+        drag.ghost.textContent = target ? money(adjustedAmount(target.dataset.crapsBet, drag.value)) : money(drag.value);
+        if (target) announce(`Release to add ${money(adjustedAmount(target.dataset.crapsBet, drag.value))} to ${labelFor(target.dataset.crapsBet)}.`);
         for (const spot of layout.querySelectorAll("[data-craps-bet]")) spot.classList.toggle("craps-drop-target", spot === target);
     });
     button.addEventListener("pointerup", event => {
         if (!drag || drag.button !== button || drag.id !== event.pointerId) return;
-        if (drag.ghost) { suppressChipClick.add(button); const target = dropAt(event.clientX, event.clientY); if (target) { const value = drag.value; selectKey(target.dataset.crapsBet); add(selected, value); } }
+        if (drag.ghost) { suppressChipClick.add(button); const target = dropAt(event.clientX, event.clientY); if (target) { const value = adjustedAmount(target.dataset.crapsBet, drag.value); selectKey(target.dataset.crapsBet); add(selected, value); } }
         cancelDrag();
     });
     for (const name of ["pointercancel", "lostpointercapture"]) button.addEventListener(name, event => { if (drag?.button === button && drag.id === event.pointerId) cancelDrag(true); });
@@ -206,7 +258,6 @@ rollButton.addEventListener("click", () => {
     const dice = queuedRolls.length ? queuedRolls.shift() : [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
     const quick = byId("crapsPace").value === "quick";
     busy = true; render(false); phase("closed", "No more bets"); byId("crapsCall").textContent = "No more bets. The dice are going out.";
-    if (isVisible()) byId("crapsDiceText").scrollIntoView({ block: "center", behavior: "instant" });
     setTimeout(() => {
         phase("rolling", "Dice out · bets locked");
         for (const id of ["crapsDie1", "crapsDie2"]) { byId(id).classList.add("is-rolling"); byId(id).setAttribute("aria-label", "Die rolling"); }
@@ -224,11 +275,41 @@ byId("crapsRollAgain").addEventListener("click", () => { if (!busy) rollButton.c
 byId("crapsReset").addEventListener("click", () => {
     if (busy) return;
     cancelTap(); cancelDrag(true); clearTimeout(outcomeTimer); byId("crapsOutcome").hidden = true;
-    game = createGame(); selected = "pass"; undo = []; queuedRolls = []; rollHistory = [];
+    game = createGame(); selected = "pass"; autoUnit = true; amount.value = "5"; for (const n of POINTS) numberModes[n] = [4, 10].includes(n) ? "buy" : "place"; undo = []; queuedRolls = []; rollHistory = [];
     byId("crapsHistory").replaceChildren(); byId("crapsHistoryEmpty").hidden = false;
     byId("crapsReasons").replaceChildren(); byId("crapsCall").textContent = "New practice table. The puck is OFF.";
     diceFace([1, 1]); byId("crapsDiceText").textContent = "Your dice are ready"; render(); announce("Practice table reset to $1,000.00. Place bets or watch a roll.");
 });
+// Fit the actual available viewport; respond to browser chrome, orientation and navigation.
+const editor = table.querySelector(".craps-bet-editor"), editorMarker = document.createComment("bet editor");
+editor.before(editorMarker);
+const siteChrome = document.querySelector(".site-chrome"), accountBar = document.querySelector(".account-bar");
+// Close the native dialog before the existing account overlay opens, keeping focus usable.
+accountBar.addEventListener("click", event => {
+    if (event.target.closest("#openAuthBtn")) byId("crapsDetails").close();
+}, { capture: true });
+const page = document.querySelector('[data-placeholder-content="craps"]');
+function fitViewport() {
+    document.body.classList.toggle("craps-active-view", isVisible());
+    const viewport = window.visualViewport;
+    const height = viewport?.height || innerHeight, width = viewport?.width || innerWidth;
+    const compact = width >= 600 && height <= 500;
+    const editorHome = compact ? byId("crapsCompactEditor") : editorMarker.parentElement;
+    if (editor.parentElement !== editorHome) { if (compact) editorHome.append(editor); else editorMarker.after(editor); }
+    const menuInPanel = isVisible() && (width <= 700 || height <= 500);
+    const menuHome = menuInPanel ? byId("crapsSiteMenu") : siteChrome;
+    if (accountBar.parentElement !== menuHome) menuHome.append(accountBar);
+    byId("crapsSiteMenu").hidden = !menuInPanel;
+    if (!isVisible()) { cancelTap(); cancelDrag(true); byId("crapsDetails").close(); return; }
+    const top = document.querySelector(".site-chrome").getBoundingClientRect().height;
+    page.classList.toggle("craps-compact-lanes", width > 700 && height - top < 700);
+    page.style.setProperty("--craps-height", `${Math.max(0, height - top)}px`);
+}
+new ResizeObserver(fitViewport).observe(document.querySelector(".site-chrome"));
+new MutationObserver(fitViewport).observe(page, { attributes: true, attributeFilter: ["hidden"] });
+window.addEventListener("resize", fitViewport);
+window.visualViewport?.addEventListener("resize", fitViewport);
+fitViewport();
 render();
 if (["localhost", "127.0.0.1"].includes(location.hostname) || location.protocol === "file:") window.__CRAPS_TEST__ = {
     setRolls(rolls) {

@@ -1,6 +1,6 @@
-// Commission-free standard craps: bar 12, double Field on 2/12, 3/4/5x
+// Standard craps with win-only Buy commission: bar 12, double Field on 2/12, 3/4/5x
 // taking odds and maximum 6x flat laying odds. All money is integer cents.
-// Come odds and Place bets are off on a come-out; Don't Come odds work.
+// Come odds and Place/Buy bets are off on a come-out; Don't Come odds work.
 export const POINTS = Object.freeze([4, 5, 6, 8, 9, 10]);
 
 const FLATS = ["pass", "dontPass", "come", "dontCome", "field"];
@@ -19,9 +19,10 @@ function sum(values) {
 function descriptor(state, key) {
     if (FLATS.includes(key)) return { kind: key, increment: 100 };
     if (key === "passOdds" || key === "dontPassOdds") return oddsDescriptor(key, key === "passOdds" ? "pass" : "dontPass", state.point, key === "dontPassOdds");
-    const match = /^(come|dontCome|comeOdds|dontComeOdds|place):(4|5|6|8|9|10)$/.exec(key);
+    const match = /^(come|dontCome|comeOdds|dontComeOdds|place|buy):(4|5|6|8|9|10)$/.exec(key);
     if (!match) throw new TypeError("Choose a supported craps bet.");
     const kind = match[1], number = Number(match[2]);
+    if (kind === "buy") return { kind, number, increment: ([4, 10].includes(number) ? 1 : [5, 9].includes(number) ? 2 : 5) * 100 };
     if (kind === "place") return { kind, number, increment: ([6, 8].includes(number) ? 6 : 5) * 100 };
     if (kind === "come" || kind === "dontCome") return { kind: `${kind}Point`, number, increment: 100 };
     return oddsDescriptor(key, `${kind === "comeOdds" ? "come" : "dontCome"}:${number}`, number, kind === "dontComeOdds");
@@ -33,6 +34,7 @@ function oddsDescriptor(key, flatKey, number, laying) {
 function checkState(state) {
     if (!state || typeof state !== "object" || (state.point !== null && !POINTS.includes(state.point))) throw new TypeError("Invalid craps point.");
     cents(state.bankroll, "Bankroll");
+    if (!Number.isSafeInteger(state.baseBet) || state.baseBet < 100 || state.baseBet % 100) throw new RangeError("Invalid base wager.");
     if (!state.bets || typeof state.bets !== "object" || Array.isArray(state.bets)) throw new TypeError("Invalid craps wagers.");
     for (const [key, amount] of Object.entries(state.bets)) {
         cents(amount, "Stake");
@@ -51,7 +53,23 @@ function checkState(state) {
 
 export function createGame(bankroll = 100000) {
     cents(bankroll, "Bankroll");
-    return { bankroll, point: null, bets: {}, rollCount: 0, shooterNumber: 1, lastRoll: null, messages: ["Come-out roll. Place your bets."], settlements: [] };
+    return { bankroll, baseBet: 500, point: null, bets: {}, rollCount: 0, shooterNumber: 1, lastRoll: null, messages: ["Come-out roll. Place your bets."], settlements: [] };
+}
+
+// Recommendations affect new additions only; settled line wagers remain the base.
+export function recommendedAmount(state, key, requested = state.baseBet) {
+    checkState(state);
+    cents(requested, "Chip amount");
+    if (!requested) throw new RangeError("Choose a positive chip amount.");
+    const { increment } = descriptor(state, key);
+    return cents(Math.ceil(requested / increment) * increment, "Recommended amount");
+}
+
+// 5% of the stake, collected only on a win, rounded up to $1 chips (minimum $1).
+export function buyCommission(stake) {
+    cents(stake, "Buy stake");
+    if (!stake) throw new RangeError("Buy stake must be positive.");
+    return Math.max(100, Math.ceil(stake / 2000) * 100);
 }
 
 export function totalStake(state) { checkState(state); return sum(Object.values(state.bets)); }
@@ -73,7 +91,7 @@ export function betRules(state, key) {
     const max = Math.floor(Math.min(state.bankroll, capacity) / bet.increment) * bet.increment;
     if (!reason && max < bet.increment) reason = totalLimit !== null && capacity < bet.increment ? "The odds limit has been reached." : "Not enough available chips for this bet's increment.";
     const removable = Boolean(state.bets[key]) && !(key === "pass" && state.point !== null) && bet.kind !== "comePoint";
-    const working = Boolean(state.bets[key]) && !(state.point === null && (bet.kind === "place" || key.startsWith("comeOdds:")));
+    const working = Boolean(state.bets[key]) && !(state.point === null && (["place", "buy"].includes(bet.kind) || key.startsWith("comeOdds:")));
     return { allowed: !reason, min: bet.increment, increment: bet.increment, max: reason ? 0 : max, totalLimit, removable, working, reason };
 }
 
@@ -83,7 +101,7 @@ export function placeBet(state, key, amount) {
     if (!rule.allowed) throw new Error(rule.reason);
     if (!amount || amount % rule.increment) throw new RangeError(`Use ${dollars(rule.increment)} increments for this bet.`);
     if (amount > rule.max) throw new RangeError("That addition exceeds the available chips or odds limit.");
-    const next = { ...state, bankroll: state.bankroll - amount, bets: { ...state.bets, [key]: (state.bets[key] || 0) + amount }, settlements: [], messages: [`Added ${dollars(amount)} to ${key}.`] };
+    const next = { ...state, bankroll: state.bankroll - amount, baseBet: ["pass", "dontPass"].includes(key) ? (state.bets[key] || 0) + amount : state.baseBet, bets: { ...state.bets, [key]: (state.bets[key] || 0) + amount }, settlements: [], messages: [`Added ${dollars(amount)} to ${key}.`] };
     return checkState(next);
 }
 
@@ -103,17 +121,17 @@ export function resolveRoll(state, dice) {
     if (!Array.isArray(dice) || dice.length !== 2 || dice.some(die => !Number.isInteger(die) || die < 1 || die > 6)) throw new RangeError("Roll exactly two dice valued 1 through 6.");
     const total = dice[0] + dice[1], comeOut = state.point === null, sevenOut = !comeOut && total === 7;
     const next = { ...state, bets: { ...state.bets }, rollCount: state.rollCount + 1, shooterNumber: state.shooterNumber + (sevenOut ? 1 : 0), messages: [], settlements: [], lastRoll: { dice: [...dice], total, comeOut, sevenOut, pointBefore: state.point, shooterNumber: state.shooterNumber, net: 0 } };
-    function settle(key, outcome, numerator = 1, denominator = 1, remains = false) {
+    function settle(key, outcome, numerator = 1, denominator = 1, remains = false, commission = 0) {
         const stake = state.bets[key];
         if (!stake) return;
-        const profit = outcome === "win" ? stake * numerator / denominator : outcome === "lose" ? -stake : 0;
+        const profit = outcome === "win" ? stake * numerator / denominator - commission : outcome === "lose" ? -stake : 0;
         if (!Number.isSafeInteger(profit)) throw new RangeError("Payout requires legal chip increments and supported amounts.");
         const returned = outcome === "lose" ? 0 : remains ? profit : stake + profit;
         cents(returned, "Returned chips");
         next.bankroll = cents(next.bankroll + returned, "Bankroll");
         if (!remains) delete next.bets[key];
-        next.settlements.push({ key, stake, returned, net: profit, outcome, remains });
-        next.messages.push(`${key}: ${outcome === "win" ? `wins ${dollars(profit)}` : outcome === "lose" ? `loses ${dollars(stake)}` : remains ? "push" : "stake returned"}${remains ? "; stake stays on the table" : ""}.`);
+        next.settlements.push({ key, stake, returned, net: profit, outcome, remains, ...(commission ? { commission } : {}) });
+        next.messages.push(`${key}: ${outcome === "win" ? `wins ${dollars(profit)}` : outcome === "lose" ? `loses ${dollars(stake)}` : remains ? "push" : "stake returned"}${commission ? ` after ${dollars(commission)} commission` : ""}${remains ? "; stake stays on the table" : ""}.`);
     }
     function odds(flatKey, oddsKey, won, number, off = false) {
         if (!state.bets[flatKey]) return;
@@ -164,8 +182,12 @@ export function resolveRoll(state, dice) {
         for (const number of POINTS) {
             if (total === number) { const [n, d] = placeRatio(number); settle(`place:${number}`, "win", n, d, true); }
             else if (total === 7) settle(`place:${number}`, "lose");
+            if (total === number && state.bets[`buy:${number}`]) {
+                const [n, d] = takeRatio(number);
+                settle(`buy:${number}`, "win", n, d, true, buyCommission(state.bets[`buy:${number}`]));
+            } else if (total === 7) settle(`buy:${number}`, "lose");
         }
-    } else if (Object.keys(state.bets).some(key => key.startsWith("place:") || key.startsWith("comeOdds:"))) next.messages.push("Place bets and Come odds are OFF for this come-out roll. Don't Come odds work.");
+    } else if (Object.keys(state.bets).some(key => key.startsWith("place:") || key.startsWith("buy:") || key.startsWith("comeOdds:"))) next.messages.push("Place/Buy bets and Come odds are OFF for this come-out roll. Don't Come odds work.");
     next.lastRoll.net = next.settlements.reduce((net, result) => net + result.net, 0);
     if (!Number.isSafeInteger(next.lastRoll.net)) throw new RangeError("Net result exceeds the supported amount.");
     return checkState(next);
