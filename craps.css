@@ -338,7 +338,9 @@ body.craps-active-view { overflow: hidden; background: #082a30; }
 .craps-page .craps-field { flex-wrap: wrap; column-gap: 12px; row-gap: 1px; }
 .craps-page .craps-field-payout { flex: 0 0 auto; width: 100%; color: #f0d797; font-size: .5rem; line-height: 1; white-space: nowrap; }
 .craps-compact-lanes .craps-field { flex-wrap: nowrap; }
-.craps-compact-lanes .casino-game-nav { display: none; }
+@media (min-width: 701px) {
+    .craps-compact-lanes .casino-game-nav { display: none; }
+}
 @media (max-width: 700px) {
     .craps-compact-lanes .craps-field > span { font-size: .6rem; }
     .craps-compact-lanes .craps-field strong { font-size: .5rem; }
