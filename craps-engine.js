@@ -116,6 +116,32 @@ export function removeBet(state, key) {
     return checkState({ ...state, bankroll: cents(state.bankroll + refund), bets, settlements: [], messages: [`Removed ${key}; ${dollars(refund)} returned to available chips.`] });
 }
 
+// Relocate a whole Place/Buy stake without resizing it or changing its kind.
+// Releasing the source first also permits moves when all chips are on the table.
+export function moveBet(state, fromKey, toKey) {
+    checkState(state);
+    const from = descriptor(state, fromKey), to = descriptor(state, toKey);
+    if (!["place", "buy"].includes(from.kind) || to.kind !== from.kind) throw new Error("Move a Place or Buy bet to another number of the same bet type.");
+    if (from.number === to.number) throw new Error("Choose a different number for this bet.");
+    const stake = state.bets[fromKey];
+    if (!stake) throw new Error("There is no stake to move from that bet.");
+    if (state.bets[`place:${to.number}`] || state.bets[`buy:${to.number}`]) throw new Error("Choose an uncovered number without a Place or Buy bet.");
+    const next = placeBet(removeBet(state, fromKey), toKey, stake);
+    return { ...next, messages: [`Moved ${dollars(stake)} from ${fromKey} to ${toKey}.`] };
+}
+
+// Removing a flat may also return its odds. Check the evolving bets so those
+// associated odds are refunded once while established Pass/Come flats stay put.
+export function removeAllBets(state) {
+    checkState(state);
+    let next = state;
+    for (const key of Object.keys(state.bets)) {
+        if (next.bets[key] && betRules(next, key).removable) next = removeBet(next, key);
+    }
+    if (next === state) return state;
+    return { ...next, messages: [`Removed all removable bets; ${dollars(next.bankroll - state.bankroll)} returned to available chips. Established Pass/Come contracts stay until decided.`] };
+}
+
 export function resolveRoll(state, dice) {
     checkState(state);
     if (!Array.isArray(dice) || dice.length !== 2 || dice.some(die => !Number.isInteger(die) || die < 1 || die > 6)) throw new RangeError("Roll exactly two dice valued 1 through 6.");

@@ -785,7 +785,7 @@ app.get("/blackjack-game.js", (req, res) => res.sendFile(path.join(frontendRoot,
 for (const asset of ["baccarat-game.js", "baccarat-engine.js", "baccarat-scoreboard.js", "baccarat-bets.js", "baccarat.css"]) {
   app.get(`/${asset}`, (req, res) => res.sendFile(path.join(frontendRoot, asset)));
 }
-for (const asset of ["blackjack-table.js", "blackjack-table.css", "craps-game.js", "craps-engine.js", "craps.css"]) {
+for (const asset of ["blackjack-table.js", "blackjack-table.css", "craps-game.js", "craps-engine.js", "craps-point-choice.js", "craps.css"]) {
   app.get(`/${asset}`, (req, res) => res.sendFile(path.join(frontendRoot, asset)));
 }
 app.get("/auth.js", (req, res) => res.sendFile(path.join(frontendRoot, "auth.js")));

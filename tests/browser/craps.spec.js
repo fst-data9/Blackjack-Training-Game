@@ -228,14 +228,16 @@ test("established Pass stays locked while removable Don't Pass returns attached 
     await add(page, "passOdds", 50);
     await add(page, "dontPassOdds", 60);
     await select(page, "pass");
-    await expect(page.locator("#crapsRemove")).toBeDisabled();
+    await expect(page.locator("#crapsRemoveSelected")).toBeDisabled();
     await expect(page.locator("#crapsAdd")).toBeDisabled();
     await select(page, "dontPass");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     await balances(page, 1000, 940, 60);
     expect((await state(page)).bets).toEqual({ pass: 1000, passOdds: 5000 });
     await select(page, "passOdds");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     await balances(page, 1000, 990, 10);
 });
 
@@ -248,13 +250,15 @@ test("travelled Come stays locked while its odds and Don't Come contracts can co
     await add(page, "comeOdds:5", 40);
     await add(page, "dontComeOdds:5", 60);
     await select(page, "come:5");
-    await expect(page.locator("#crapsRemove")).toBeDisabled();
+    await expect(page.locator("#crapsRemoveSelected")).toBeDisabled();
     await select(page, "dontCome:5");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     expect((await state(page)).bets["dontComeOdds:5"]).toBeUndefined();
     await balances(page, 1000, 940, 60);
     await select(page, "comeOdds:5");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     await balances(page, 1000, 980, 20);
     await expect(page.locator("#crapsClear")).toBeDisabled();
     expect((await state(page)).bets).toEqual({ pass: 1000, "come:5": 1000 });
