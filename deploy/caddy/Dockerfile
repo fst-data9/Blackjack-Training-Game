@@ -14,8 +14,8 @@ FROM docker.io/library/caddy:2.11.9-alpine
 
 # The upstream image includes curl for convenience, but Caddy does not need it
 # at runtime. Remove curl and libcurl to keep vulnerable, unused packages out.
-# Keep the runtime Brotli library on the patched Alpine package release.
+# Keep runtime libraries, BusyBox and OpenSSL on patched Alpine package releases.
 RUN apk del curl libcurl \
-    && apk upgrade --no-cache brotli-libs
+    && apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3 brotli-libs
 
 COPY --from=caddy-build /usr/bin/caddy /usr/bin/caddy

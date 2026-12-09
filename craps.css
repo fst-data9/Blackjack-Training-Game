@@ -1,0 +1,310 @@
+/* The practice view uses the live viewport; supporting material opens in a dialog. */
+body.craps-active-view { overflow: hidden; background: #082a30; }
+.craps-active-view .site-banner, .craps-active-view .site-footer { display: none; }
+.craps-active-view .account-bar { margin-bottom: 0; border-radius: 0; box-shadow: none; }
+.craps-page { width: min(100% - 32px, 1500px); height: var(--craps-height, calc(100dvh - 80px)); margin: 0 auto; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; color: #f3eddb; }
+.craps-page[hidden], .craps-page [hidden] { display: none !important; }
+.craps-page *, .craps-page *::before, .craps-page *::after { box-sizing: border-box; }
+.craps-page :is(button, input, select):focus-visible { outline: 3px solid #f1d797; outline-offset: -3px; }
+.craps-page button { min-height: 44px; margin: 0; padding: 8px 12px; border: 1px solid #b6c4b260; border-radius: 7px; background: #0a3542; color: #e8dbb1; font: 650 .76rem system-ui, sans-serif; cursor: pointer; }
+.craps-page button:disabled { opacity: .45; cursor: default; }
+.craps-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.craps-page h1 { margin: 0; font: 400 1.7rem Georgia, serif; }
+.craps-page h1 small { margin-left: 12px; font: 650 .58rem system-ui, sans-serif; letter-spacing: .15em; color: #aebeb2; }
+.craps-page .casino-game-nav { margin: 0; }
+.craps-page .casino-game-nav a { min-height: 44px; padding: 8px 18px; font-size: .76rem; }
+.craps-session { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border: 1px solid #8ba08540; border-radius: 9px; background: #0b302e; }
+.craps-session > div { display: flex; flex-direction: column; gap: 3px; }
+.craps-session span { font-size: .6rem; color: #adc5bc; }
+.craps-session strong { color: #f0dba8; font: 500 1.1rem system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.craps-session .craps-session-counts { display: block; font-size: .68rem; color: #b9cbc0; }
+.craps-play-layout, .craps-table-column { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
+.craps-felt { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: clamp(8px, 1.3vh, 18px); border: 6px solid #223d40; border-radius: 16px 16px 32px 32px; background: radial-gradient(ellipse at 40% 20%, #196579, #0c4052 65%, #082f40); box-shadow: inset 0 0 0 1px #aa935a80, inset 0 0 70px #031c1a80, 0 0 0 1px #b5a67450; }
+.craps-table-head { display: flex; gap: 12px; align-items: center; min-height: 26px; color: #cbd9c1; font-size: .6rem; letter-spacing: .06em; }
+.craps-table-head p { margin: 0 0 0 auto; color: #eee0b5; letter-spacing: 0; text-align: right; }
+#crapsPuckDock { position: relative; flex: 0 0 28px; height: 28px; }
+.craps-puck { position: absolute; z-index: 2; top: 1px; right: 1px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #d9d7c5; border-radius: 50%; background: #14242c; color: #eee9ce; font: 800 .5rem system-ui, sans-serif; pointer-events: none; }
+.craps-puck[data-on="true"] { background: #efe9d0; color: #173944; }
+.craps-surface { display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 22%); flex: 1; gap: 14px; min-height: 0; }
+.craps-layout { min-height: 0; display: flex; flex-direction: column; border: 1px solid #e2debaaa; border-radius: 8px 8px 24px 24px; overflow: hidden; }
+.craps-number-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: 1.6; min-height: 120px; }
+.craps-number { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid #d8dbbb70; background: #114f5d60; }
+.craps-number:last-child { border-right: 0; }
+.craps-number[data-point="true"] { background: #c9c27a24; box-shadow: inset 0 0 0 1px #e6d39b; }
+.craps-number-heading { position: relative; display: grid; place-items: center; min-height: 28px; color: #eddaa0; font: 700 1.55rem Georgia, serif; }
+.craps-page .craps-spot { position: relative; display: flex; align-items: center; justify-content: center; flex-direction: column; flex: 1; gap: 2px; width: 100%; min-height: 44px; padding: 5px; border: 1px solid #d8dbbb70; border-radius: 0; background: #0d455540; color: #e5dfbc; box-shadow: none; font-size: .7rem; line-height: 1.2; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.craps-spot strong { font: 700 1rem Georgia, serif; letter-spacing: .08em; }
+.craps-spot small { color: #ccd7b9; font-size: .57rem; }
+.craps-page .craps-spot:hover:not(:disabled), .craps-page .craps-spot[aria-pressed="true"] { background: #d2d6a52b; box-shadow: inset 0 0 0 1px #f2d79b; }
+.craps-page .craps-spot[data-unavailable="true"] { color: #98b1b4; }
+.craps-page .craps-spot[data-placed="true"] { padding-right: 40px; }
+.craps-spot[data-placed="true"]::after { content: attr(data-stake); position: absolute; right: 5px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 30px; height: 30px; border: 3px dashed #e5e5c3; border-radius: 50%; background: #347c5e; color: #fff5ce; box-shadow: 0 2px 3px #001e29; font-size: .6rem; font-weight: 800; pointer-events: none; }
+.craps-spot[data-placed="true"][data-working="false"]::after { background: #52666b; }
+.craps-spot[data-placed="true"][data-working="false"]::before { content: 'OFF'; position: absolute; right: 9px; bottom: 0; font-size: .4rem; color: #f1dab0; }
+.craps-number .craps-spot[data-placed="true"] { padding: 3px 3px 27px; }
+.craps-number .craps-spot[data-placed="true"]::after { width: 25px; height: 25px; top: auto; right: calc(50% - 12px); bottom: 0; translate: none; font-size: .5rem; }
+.craps-number .craps-spot[data-placed="true"]::before { right: 0; bottom: 7px; }
+.craps-page .craps-mode { min-height: 28px; padding: 4px 1px; font-size: .6rem; border-radius: 0; border-width: 0 0 1px; color: #f3d9a1; background: #062e4060; }
+.craps-travelled { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.craps-page .craps-contract { min-height: 44px; padding: 3px; font-size: .52rem; }
+.craps-come-row, .craps-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(88px, 1fr); flex: 1; min-height: 44px; }
+.craps-come strong { color: #f2d58b; letter-spacing: .2em; }
+.craps-page .craps-dont { color: #f3adab; }
+.craps-line .craps-odds { background: #062e4070; font-size: .62rem; }
+.craps-pass-line strong { color: #f1d797; }
+.craps-page .craps-field { flex-direction: row; gap: 15px; }
+.craps-field > span { font: 700 .95rem Georgia, serif; white-space: nowrap; }
+.craps-field b { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border: 1px solid currentColor; border-radius: 50%; }
+.craps-dice-area { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; text-align: center; }
+.craps-dice-stage { display: flex; align-items: center; justify-content: center; gap: 28px; min-height: 90px; perspective: 650px; }
+.craps-die { --dice-size: 62px; position: relative; width: var(--dice-size); height: var(--dice-size); perspective: 500px; }
+.craps-die::after { content: ''; position: absolute; left: -8px; right: -8px; bottom: -25px; height: 17px; border-radius: 50%; background: #001e35a0; filter: blur(6px); }
+.craps-cube { position: relative; z-index: 1; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--dice-x, -12deg)) rotateY(var(--dice-y, -18deg)); transition: transform 260ms ease-out; }
+.craps-die-face { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5px; padding: 10px; border: 2px solid #f8f0d7; border-radius: 9px; background: linear-gradient(135deg, #fff9e9, #d8d3c6); backface-visibility: hidden; box-shadow: inset 0 0 8px #a99d842e; }
+.craps-die-face i { min-width: 0; min-height: 0; }
+.craps-die-face .pip { display: block; border-radius: 50%; background: #1b3340; box-shadow: inset 0 1px 2px #001622; }
+.craps-die-face.face-1 { transform: translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-6 { transform: rotateY(180deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-3 { transform: rotateY(90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-4 { transform: rotateY(-90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-2 { transform: rotateX(90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die-face.face-5 { transform: rotateX(-90deg) translateZ(calc(var(--dice-size) / 2)); }
+.craps-die.is-rolling .craps-cube { animation: craps-tumble 650ms linear infinite; }
+.craps-die.is-rolling:nth-child(2) .craps-cube { animation-direction: reverse; animation-duration: 570ms; }
+
+.craps-die { --dice-size: 48px; }
+.craps-die-face { padding: 7px; gap: 4px; }
+#crapsDiceText { margin: 8px 0; color: #e8dbac; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.craps-page .craps-roll-again { width: 100%; background: #d9bd80; color: #193b27; border-color: #ecd6a0; }
+.craps-call { margin: 12px 0 4px; color: #c9d8c8; font-size: .7rem; line-height: 1.4; }
+.craps-rail { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid #d8dbbb50; }
+.craps-chip-row { display: flex; align-items: center; gap: 14px; }
+.craps-chips { display: flex; gap: 14px; }
+.craps-page .craps-chips button { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 4px dashed #d5d9c285; border-radius: 50%; background: #284d5d; color: #f6eed7; box-shadow: inset 0 0 0 1px #b9d1ce70, 0 3px 5px #00190c80; font-size: .7rem; font-weight: 800; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.craps-page .craps-chips button:nth-child(2) { background: #386d49; }.craps-page .craps-chips button:nth-child(3) { background: #843e3e; }.craps-page .craps-chips button:nth-child(4) { background: #514763; }
+.craps-page :is(.craps-chips button, #crapsAuto)[aria-pressed="true"] { outline: 2px solid #efdb9a; outline-offset: 2px; }
+#crapsRecommendation { margin: 0 0 0 auto; font-size: .7rem; color: #c9d6ba; }
+.craps-bet-editor { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(80px, .6fr) minmax(85px, .7fr) minmax(85px, .7fr); gap: 8px; align-items: end; }
+.craps-page label { display: flex; flex-direction: column; gap: 3px; color: #bacfc5; font-size: .63rem; min-width: 0; }
+.craps-page input, .craps-page select { min-width: 0; min-height: 44px; width: 100%; padding: 7px; border: 1px solid #b8c6b780; border-radius: 7px; background: #062f3e; color: #f3e2b5; font: .8rem system-ui, sans-serif; }
+.craps-page #crapsAdd, .craps-page #crapsRoll { border-color: #e8d09a; background: linear-gradient(120deg, #edd6a0, #d3af67); color: #193b27; font-weight: 800; }
+.craps-roll-controls { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; }
+.craps-page #crapsStatus { flex: 0 0 auto; margin: 4px 0 0; padding: 3px 8px; border: 0; background: transparent; color: #d3ddce; font-size: .68rem; line-height: 1.3; max-height: 2.6em; overflow: auto; }
+.craps-page dialog { width: min(720px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 1px solid #bba66e; border-radius: 14px; background: #0a303b; color: #d6e0cc; }
+.craps-page dialog::backdrop { background: #00161dd9; }
+.craps-dialog-heading { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -20px; background: #0a303b; z-index: 3; padding: 8px 0; }
+.craps-dialog-heading h2 { margin: 0; font: 400 1.6rem Georgia, serif; }
+.craps-panel-settings { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 12px 0; }
+.craps-panel-settings > * { flex: 1 1 140px; }
+.craps-side { display: grid; gap: 12px; }
+.craps-side > section, .craps-explanation { margin-top: 12px; padding: 12px; border: 1px solid #a0b18d50; border-radius: 9px; }
+.craps-page dialog h3 { margin: 4px 0 8px; font-size: .9rem; color: #ebd7a0; }
+.craps-page dialog :is(p, li) { font-size: .8rem; line-height: 1.6; }
+.craps-page dialog :is(ol, ul) { padding-left: 20px; }
+.craps-rules { margin-top: 20px; border-top: 1px solid #a0b18d50; }
+.craps-rules h2 { font: 400 1.5rem Georgia, serif; color: #edddb5; }
+.craps-rules a { color: #e7ce8c; }
+.craps-payouts { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .7rem; }
+.craps-payouts caption { text-align: left; margin-bottom: 8px; }
+.craps-payouts :is(th, td) { padding: 7px; border: 1px solid #829b785c; text-align: left; overflow-wrap: anywhere; }
+.craps-page .craps-spot.craps-drop-target { background: #b5b56855; box-shadow: inset 0 0 0 2px #ffe9af; }
+.craps-drag-chip { position: fixed; z-index: 1200; display: grid; place-items: center; width: 48px; height: 48px; border: 4px dashed #eee6c7; border-radius: 50%; color: #fff4ce; font: 800 .7rem system-ui, sans-serif; pointer-events: none; user-select: none; box-shadow: 0 5px 12px #001b2a99; }
+@keyframes craps-tumble { 0% { transform: translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg); } 50% { transform: translateY(-18px) rotateX(180deg) rotateY(240deg) rotateZ(12deg); } 100% { transform: translateY(0) rotateX(360deg) rotateY(480deg) rotateZ(0deg); } }
+@keyframes craps-result { 0% { opacity: 0; transform: scale(.94); } 5%, 94% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+
+@media (max-width: 700px) {
+    .craps-active-view .account-bar { min-height: 48px; padding: 2px 6px; width: 100%; gap: 5px; }
+    .craps-active-view .account-nav { flex-wrap: nowrap; overflow-x: auto; }
+    .craps-active-view .account-nav :is(button, a) { min-height: 44px; padding: 5px 8px; font-size: .68rem; }
+    .craps-active-view .account-actions { margin: 0; }
+    .craps-active-view .account-actions button { padding: 4px 8px; font-size: .65rem; }
+    .craps-page { width: calc(100% - 12px); padding-top: 4px; gap: 4px; }
+    .craps-page h1 { font-size: 1.35rem; }
+    .craps-page h1 small, .craps-session-counts, .craps-page .game-new { display: none !important; }
+    .craps-heading { gap: 4px; }
+    .craps-page #crapsDetailsOpen { padding: 5px 8px; font-size: .62rem; }
+    .craps-page .casino-game-nav { display: flex; flex-wrap: nowrap; gap: 2px; }
+    .craps-page .casino-game-nav a { flex: 1; min-height: 32px; padding: 4px !important; font-size: .67rem !important; }
+    .craps-session { padding: 5px 7px; gap: 5px; }
+    .craps-session span { font-size: .5rem; }
+    .craps-session strong { font-size: .8rem; }
+    .craps-felt { padding: 6px; gap: 4px; border-width: 3px; border-radius: 12px; }
+    .craps-table-head { min-height: 24px; gap: 5px; font-size: .46rem; }
+    .craps-table-head > span:first-child { display: none; }
+    .craps-table-head p { font-size: .57rem; }
+    #crapsPuckDock { height: 24px; }
+    .craps-puck { width: 23px; height: 23px; font-size: .44rem; }
+    .craps-surface { grid-template-columns: 1fr; grid-template-rows: 46px minmax(0, 1fr); gap: 4px; }
+    .craps-layout { grid-row: 2; }
+    .craps-dice-area { grid-row: 1; display: grid; grid-template-columns: 70px 1fr; gap: 0 8px; text-align: left; align-content: center; }
+    .craps-dice-stage { grid-row: 1 / 3; gap: 12px; min-height: 42px; }
+    .craps-die { --dice-size: 27px; }
+    .craps-die-face { padding: 4px; gap: 2px; border-width: 1px; border-radius: 4px; }
+    .craps-die::after { bottom: -9px; height: 7px; }
+    #crapsDiceText { margin: 0; font-size: .65rem; }
+    .craps-call { margin: 2px 0 0; font-size: .55rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .craps-page #crapsRollAgain { display: none; }
+    .craps-number-row { min-height: 112px; }
+    .craps-number-heading { min-height: 24px; font-size: 1.3rem; }
+    .craps-page .craps-spot { min-height: 44px; padding: 3px; font-size: .53rem; }
+    .craps-spot strong { font-size: .76rem; }
+    .craps-spot small { font-size: .45rem; }
+    .craps-page .craps-mode { min-height: 32px; font-size: .5rem; }
+    .craps-number .craps-spot small { display: none; }
+    .craps-number .craps-spot[data-placed="true"] { padding-bottom: 25px; }
+    .craps-come-row, .craps-line { grid-template-columns: minmax(0, 1.7fr) minmax(78px, 1fr); }
+    .craps-page .craps-field { gap: 8px; }
+    .craps-field > span { font-size: .72rem; }
+    .craps-rail { gap: 5px; padding-top: 5px; }
+    .craps-chip-row { gap: 8px; }
+    .craps-chips { gap: 8px; }
+    .craps-page #crapsAuto { padding: 4px 6px; font-size: .62rem; }
+    #crapsRecommendation { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .craps-bet-editor { grid-template-columns: minmax(0, 1.3fr) minmax(50px, .6fr) minmax(55px, .65fr) minmax(55px, .65fr); gap: 4px; }
+    .craps-page label { font-size: .53rem; }
+    .craps-page input, .craps-page select { font-size: 16px; padding: 4px; }
+    .craps-page .craps-bet-editor select { font-size: .7rem; }
+    .craps-bet-editor button, .craps-roll-controls button { font-size: .61rem; padding: 4px; }
+    .craps-roll-controls { gap: 4px; }
+    .craps-page #crapsStatus { font-size: .57rem; margin-top: 2px; padding: 2px; }
+    .craps-page dialog { padding: 12px; }
+    .craps-dialog-heading { top: -12px; }
+}
+@media (max-height: 700px) and (min-width: 701px) {
+    .craps-page h1 small, .craps-page .casino-game-nav { display: none; }
+    .craps-page { padding-top: 3px; gap: 3px; }
+    .craps-session { padding-block: 4px; }
+    .craps-felt { padding: 6px; gap: 4px; }
+    .craps-table-head { min-height: 24px; }
+    .craps-rail { gap: 4px; padding-top: 4px; }
+    .craps-number-row { min-height: 108px; }
+    .craps-call { margin-top: 5px; }
+}
+@media (max-height: 720px) and (max-width: 700px) {
+    .craps-active-view .site-chrome, .craps-page .casino-game-nav { display: none; }
+    .craps-surface { grid-template-rows: 36px minmax(0, 1fr); }
+    .craps-dice-area, .craps-dice-stage { min-height: 36px; }
+    .craps-number-row { min-height: 104px; }
+    .craps-number-heading { min-height: 24px; }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+    .craps-active-view .site-chrome, .craps-page .casino-game-nav, .craps-session { display: none; }
+    .craps-surface { grid-template-columns: minmax(0, 1fr) 160px; grid-template-rows: 1fr; }
+    .craps-layout { grid-column: 1; grid-row: 1; }
+    .craps-dice-area { grid-column: 2; grid-row: 1; display: flex; }
+    .craps-page #crapsRollAgain { display: block; }
+    .craps-rail { display: grid; grid-template-columns: 1fr 1.7fr; gap: 4px 10px; }
+    .craps-chip-row { grid-row: 1 / 3; flex-wrap: wrap; justify-content: center; }
+    .craps-bet-editor { grid-column: 2; }
+    .craps-roll-controls { grid-column: 2; }
+    .craps-page label { gap: 0; }
+    .craps-page #crapsStatus { font-size: .55rem; }
+}
+.craps-active-view .craps-heading .breadcrumbs { display: none; }
+/* Keep every betting lane visible: reserve the table's row heights before the rail. */
+@media (min-width: 701px) {
+    .craps-rail { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr); gap: 8px 18px; align-items: end; }
+    .craps-chip-row { flex-wrap: wrap; gap: 8px 12px; }
+    #crapsRecommendation { flex-basis: 100%; margin: 0; }
+    .craps-roll-controls { grid-column: 1 / -1; }
+}
+/* Travelled contracts remain selectable in the editor and listed in Table details. */
+.craps-travelled { display: none; }
+.craps-number-heading[data-contracts]::before { content: attr(data-contracts); position: absolute; top: 1px; left: 2px; color: #c9dabd; font: 600 .42rem system-ui, sans-serif; }
+@media (max-width: 700px) {
+    .craps-active-view .account-bar { display: flex; flex-wrap: nowrap; align-items: center; }
+    .craps-active-view .account-nav { display: flex; flex: 1 1 0; width: 0; gap: 3px; }
+    .craps-active-view .account-nav :is(a, button) { flex-direction: row; flex-shrink: 0; }
+    .craps-page .casino-game-nav a { min-height: 44px; }
+}
+@media (max-height: 620px) and (max-width: 700px) {
+    .craps-page .craps-session { display: none; }
+    .craps-page .craps-bet-editor label { font-size: .5rem; }
+    .craps-surface { grid-template-rows: 32px minmax(0, 1fr); }
+    .craps-dice-area, .craps-dice-stage { min-height: 32px; }
+    .craps-number-row { min-height: 100px; }
+    .craps-page #crapsStatus { max-height: 1.3em; }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+    .craps-rail { grid-template-columns: minmax(245px, 1fr) minmax(0, 1.7fr); gap: 4px 10px; }
+    .craps-roll-controls { grid-column: 2; }
+    #crapsRecommendation { display: none; }
+}
+@media (max-width: 700px) { .craps-active-view .site-chrome { display: none; } }
+#crapsSiteMenu { margin-top: 16px; border-top: 1px solid #a0b18d50; padding-top: 12px; }
+.craps-active-view #crapsSiteMenu .account-bar { display: flex; flex-wrap: wrap; width: 100%; }
+.craps-active-view #crapsSiteMenu .account-nav { display: flex; flex: 1 1 100%; width: 100%; flex-wrap: wrap; overflow: visible; }
+.craps-active-view #crapsSiteMenu .account-nav :is(a, button) { font-size: .75rem; padding: 8px; }
+#crapsCompactEditor:empty { display: none; }
+#crapsCompactEditor .craps-bet-editor { grid-template-columns: 1fr 1fr; margin: 8px 0; }
+@media (max-height: 500px) and (min-width: 600px) {
+    .craps-layout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(100px, 1fr) 44px 44px; }
+    .craps-number-row { grid-column: 1 / -1; min-height: 100px; }
+    .craps-come-row, .craps-line { display: contents; }
+    .craps-page .craps-field { grid-column: 3 / 5; grid-row: 2; }
+    .craps-page .craps-field strong { display: none; }
+    .craps-field > span { font-size: .7rem; }
+    .craps-spot strong { font-size: .72rem; }
+    .craps-spot small { font-size: .5rem; }
+    .craps-rail { grid-template-columns: minmax(265px, 1fr) minmax(0, 1.4fr); }
+    .craps-chip-row { grid-row: 1; justify-content: start; flex-wrap: nowrap; }
+    .craps-roll-controls { grid-row: 1; grid-column: 2; }
+    .craps-call { font-size: .6rem; }
+}
+@media (max-height: 620px) and (max-width: 700px) {
+    .craps-layout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(100px, 1fr) 44px 44px; }
+    .craps-number-row { grid-column: 1 / -1; }
+    .craps-come-row, .craps-line { display: contents; }
+    .craps-page .craps-field { grid-column: 3 / 5; grid-row: 2; }
+    .craps-page .craps-field strong { display: none; }
+    .craps-field > span { font-size: .6rem; }
+    .craps-spot strong { font-size: .62rem; }
+    .craps-spot small { font-size: .43rem; }
+    .craps-page .craps-odds { font-size: .5rem; }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+    .craps-surface { grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-height: 620px) and (max-width: 700px), (max-height: 500px) and (min-width: 600px) {
+    .craps-page .craps-field { flex-direction: column; gap: 1px; }
+    .craps-page .craps-field strong { display: block; font-size: .5rem; line-height: 1; }
+}
+/* Available height also accounts for a site menu that wraps on smaller laptops. */
+.craps-compact-lanes .craps-layout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(100px, 1fr) 44px 44px; }
+.craps-compact-lanes .craps-number-row { grid-column: 1 / -1; min-height: 100px; }
+.craps-compact-lanes .craps-come-row, .craps-compact-lanes .craps-line { display: contents; }
+.craps-compact-lanes .craps-field { grid-column: 3 / 5; grid-row: 2; flex-direction: column; gap: 1px; }
+.craps-compact-lanes .craps-field strong { display: block; font-size: .5rem; line-height: 1; }
+.craps-compact-lanes .craps-field > span { font-size: .7rem; }
+.craps-compact-lanes .craps-spot strong { font-size: .72rem; }
+@media (max-height: 500px) and (min-width: 600px) {
+    .craps-page #crapsRollAgain { display: none; }
+    .craps-dice-stage { min-height: 60px; }
+    #crapsDiceText { margin-block: 4px; }
+}
+
+/* Per-roll results float over the betting layout, outside the dice and chip rail. */
+.craps-layout { position: relative; }
+.craps-outcome { --outcome-color: #e8d19b; position: absolute; z-index: 12; top: 50%; left: 50%; translate: -50% -50%; width: min(370px, calc(100% - 16px)); margin: 0; padding: 16px 18px; border: 2px solid var(--outcome-color); border-radius: 14px; background: #072735f5; color: #f5edd5; text-align: center; box-shadow: 0 12px 30px #001722a6, 0 0 20px #d7d2a21a; pointer-events: none; animation: craps-result 5s ease both; }
+.craps-outcome[data-net="win"] { --outcome-color: #9ae5b1; }
+.craps-outcome[data-net="lose"] { --outcome-color: #ffb4a7; }
+.craps-outcome-eyebrow { display: block; color: #becfc7; font-size: .56rem; font-weight: 750; letter-spacing: .16em; }
+.craps-outcome-icon { display: block; margin: 3px 0; color: var(--outcome-color); font: 800 1.5rem/1 system-ui, sans-serif; }
+#crapsOutcomeTitle { display: block; margin: 0; color: var(--outcome-color); font: 800 clamp(1.15rem, 2.5vw, 1.8rem)/1.15 system-ui, sans-serif; }
+.craps-outcome-net { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 8px; }
+.craps-outcome-net > span { color: #becfc7; font-size: .52rem; letter-spacing: .1em; }
+#crapsOutcomeNet { color: var(--outcome-color); font: 800 clamp(1.65rem, 3vw, 2.4rem)/1.1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#crapsOutcomeDice { margin: 4px 0 0; color: #eee3c5; font-size: .76rem; line-height: 1.4; }
+#crapsOutcomeDetail { margin: 5px 0 0; color: #becfc7; font-size: .65rem; line-height: 1.4; }
+@media (max-height: 620px) {
+    .craps-outcome { padding: 8px 10px; }
+    .craps-outcome-eyebrow { font-size: .46rem; }
+    .craps-outcome-icon { font-size: 1rem; margin: 2px 0; }
+    #crapsOutcomeTitle { font-size: 1.1rem; }
+    .craps-outcome-net { margin: 5px 0; }
+    .craps-outcome-net > span { font-size: .46rem; }
+    #crapsOutcomeNet { font-size: 1.5rem; }
+    #crapsOutcomeDice { font-size: .65rem; margin-top: 3px; }
+    #crapsOutcomeDetail { font-size: .57rem; margin-top: 3px; }
+}
+@media (prefers-reduced-motion: reduce) { .craps-cube { transition: none; animation: none !important; }.craps-outcome { animation: none; } }

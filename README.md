@@ -15,6 +15,12 @@ never moves keyboard focus, and clears after 3.5 seconds or immediately on the
 next deal. The status area keeps the decision summary available afterwards.
 Hands settled without a choice show “No decisions needed”.
 
+Blackjack uses the same blue felt, padded rail and dealer rack as Baccarat.
+Cards, actions, wager chips and shoe controls sit on the table; coaching and
+statistics sit alongside it. The former strategy photograph has been replaced
+with a link to the interactive Charts page. Existing split, insurance, surrender,
+bankroll and account behaviour is preserved.
+
 ## Interactive learning
 
 Use the top navigation to explore **Learn**, **Glossary**, and **Charts** without
@@ -57,7 +63,12 @@ erasing another spot. Double-click/tap doubles that spot's placed wager; Double
 all, Undo, Clear and Repeat last bets operate only while betting is open. The
 custom stake field and Set selected bet button provide a keyboard alternative.
 Total/available chips reflect all spots; every wager settles independently and
-chips clear before the next betting window. Big Road and Bead Plate track completed results in
+chips clear before the next betting window.
+An in-table outcome popup names Player/Banker/Tie, shows both totals and separates
+the winning hand from the aggregate net result of your wagers. It passes clicks
+through and fades after five seconds or clears on the next deal. The hand
+highlight, phase summary and accessible result text remain after the popup.
+Big Road and Bead Plate track completed results in
 the sidebar, including ties, pairs, naturals and totals. Big Road stacks
 streaks and handles six-row dragon tails; the displayed window scrolls while
 session counts retain all outcomes. History records results, not predictions.
@@ -76,6 +87,60 @@ normal session. Existing blackjack rounds remain intact when changing tabs.
 
 Run `npm run test:baccarat` for the drawing and payout checks, and
 `npx playwright test tests/browser/baccarat.spec.js` for desktop/mobile gameplay.
+
+## Casino Games: Craps
+
+Open **Casino Games → Craps**, or `/casino-games/craps`, for a matching felt table
+with animated dice, an ON/OFF point puck, chip placement and roll explanations.
+Play Pass/Don't Pass, Come/Don't Come, their true odds, Place or Buy numbers, or Field.
+Click a chip then a spot, drag a chip, or use the labelled wager controls.
+Double-click/tap doubles an existing spot. Undo and Clear operate between rolls;
+established Pass/Come contracts cannot be removed. Betting locks while dice are
+out, and Undo cannot reverse a roll. Rolls can also be watched without a wager.
+
+This table uses bar 12 for Don't bets, double Field payouts on 2 and 12,
+3×/4×/5× taking odds and a 6× flat-stake limit for lay odds. Place 6/8 require
+$6 units; other Place numbers require $5 units. Come flats and Don't Come/lay
+odds stay working on a new come-out; Place/Buy bets and Come odds are OFF.
+New Pass/Don't Pass flats are accepted only on the come-out. These are stated
+table choices; casino limits, Field payouts and working defaults vary.
+Buy bets pay true odds less a win-only commission of 5% of the stake, rounded
+up to whole dollars with a $1 minimum. Stakes stay up after wins. The default
+number modes are Buy 4/10 and Place 5/6/8/9; each number can switch modes without
+converting an existing wager. Both modes remain available in the betting editor.
+Proposition, hardway and hop bets are outside this version.
+
+Auto unit follows the latest successfully placed Pass/Don't Pass total, remembers
+it after settlement/removal, and defaults to $5. Place 6/8 recommendations are
+$6/$12/$18/$30 for $5/$10/$15/$25 bases. Selecting a chip or entering a custom
+amount overrides Auto unit until it is reselected. Additions round up to legal
+payout units; dragged chips preview their actual adjusted amount before release.
+Existing wagers do not resize when the base changes. Undo also restores the base.
+
+The playing view measures the browser's available width/height and responds to
+resizing, mobile browser chrome and orientation changes without scrolling the
+page during rolls. Rules, history, settings and compact-screen site navigation
+open in Table details. On short landscape screens, the custom betting editor
+also moves into that panel; chips, numbers, line bets, Undo, Clear and Roll stay
+on the table. Traveled contracts are marked C/DC over their number, listed in
+Table details, and selected (including attached odds) through the betting editor.
+
+Every roll shows a centred result popup over the betting layout: You won / You
+lost with the net across all settled bets after Buy commission, No net change
+for a zero-net settlement, or No bets decided for unresolved/watched rolls.
+The dice total and point/seven-out call remain visible. The popup fades after
+five seconds, clears on the next roll/reset and lets clicks pass through;
+it never moves focus or scrolls the page. Its summary remains in the status
+region and Table details after fading.
+
+Rules references are linked in the game: [MGM's guide](https://www.mgmresorts.com/en/gamesense/guide-to-craps.html),
+[BCLC's rules](https://www.casinosbc.com/content/dam/casinosbc/about-games/how-to-play/craps/Rules-For-Play-Craps.pdf)
+and [Massachusetts approved rules](https://massgaming.com/wp-content/uploads/Rules-Craps-and-Mini-Craps-10-08-2020.pdf).
+Craps uses practice chips in page memory, writes no account statistics and resets
+on reload. Changing pages preserves the current table and any blackjack round.
+Run `npm run test:craps` for the integer-cent rules/settlement checks and
+`npx playwright test tests/browser/craps.spec.js tests/browser/blackjack-table.spec.js`
+for the new desktop/mobile table checks.
 
 ## Goals
 

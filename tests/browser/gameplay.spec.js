@@ -127,7 +127,8 @@ test("navigation and introductory deal button work through served scripts", asyn
     await expect(page.locator(".account-bar #openAuthBtn")).toBeVisible();
     if (page.viewportSize().width <= 560) {
         const intro = await page.locator(".training-intro").boundingBox();
-        expect(intro.y + intro.height).toBeLessThan(290);
+        expect(intro.y + intro.height).toBeLessThan(page.viewportSize().height * 0.6);
+        await expect(page.locator("#startTrainingBtn")).toBeInViewport();
         for (const button of await page.locator(".account-nav [data-placeholder-page]").all()) {
             const box = await button.boundingBox();
             expect(box.x).toBeGreaterThanOrEqual(0);

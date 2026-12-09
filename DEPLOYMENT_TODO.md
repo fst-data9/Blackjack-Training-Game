@@ -286,8 +286,47 @@ is reused; container remediation and major updates still require review.
 - [x] Default squeezing on, make the waiting draw prompt visible and focused in the table, retain mouse/touch/keyboard reveal and skip options, and explain natural/standing hands with no eligible squeeze.
 - [x] Start with empty betting spots; support independent Player/Banker/Tie wagers, mouse/touch chip dragging, selected-chip placement, per-spot double-click/tap, double-all, Clear, Undo and Repeat. Validate aggregate bankroll and settle every spot independently.
 - [x] Verify 22 engine/scoreboard/wager checks, backend checks and four desktop/tablet/phone visual sizes; add browser regressions for pace, peels, multi-side settlement, chip cancellation, gestures and table phases.
-- [ ] Complete full desktop/mobile browser and PR CI/security checks, then deploy to dev for review as authorized and verify the live table.
+- [x] Complete all 288 desktop/mobile browser checks and PR CI/security scans, merge PR #96 and deploy to dev for review. Staging run 46261050528 passed; live desktop/mobile health, asset, peel, payout and repeat checks passed.
 
 This feature does not write Baccarat hands or wagers to accounts/database state.
 The existing game rules and commission payouts are preserved; squeezing is the
 practice table's interaction setting rather than a universal mini-baccarat rule.
+
+## Baccarat outcome popup (2026-11-30)
+
+- [x] Add a passive in-table popup with the winning hand, both totals, aggregate wager net and returned/committed chips. Keep the winner distinct from whether the player's combined wagers made a profit.
+- [x] Fade the popup after five seconds and clear it on the next valid deal; retain winner/tie highlights and the phase/result summary. Preserve click-through controls and keyboard focus.
+- [x] Review Player/Banker/Tie popup visuals at desktop, phone and narrow-phone sizes, including a winning hand with a negative aggregate wager result.
+- [x] Complete all 300 desktop/mobile regressions and required PR checks, merge PR #98 into dev and verify the live desktop/mobile popup, payouts, expiry and HTTPS health. Staging deployment run 46346734412 passed.
+
+## Blackjack casino table and Craps (2026-11-30)
+
+- [x] Apply Baccarat's blue felt, padded rail and dealer rack to blackjack. Keep wagers, chips, actions and shoe controls on the table with coaching/statistics alongside. Remove the static basic-strategy photograph and link to interactive Charts.
+- [x] Add a matching Craps table with animated dice, point puck, chip dragging, double-click/tap, keyboard wager controls, roll history and automatic rule explanations.
+- [x] Implement integer-cent Pass/Don't Pass, Come/Don't Come, true odds, Place and Field settlements, contract removal rules, working/OFF defaults and shooter changes. Document this table's bar-12, double-Field and 3×/4×/5× odds choices.
+- [x] Pass 39 combined casino engine/scoreboard/wager tests, the 1,000-round blackjack simulation, backend checks and new-script syntax checks.
+- [x] Complete 62 focused desktop/mobile regressions after correcting narrow casino-tab overflow; inspect final tables at 1440, 900, 390 and 320 pixels. The broader local run passed 349 checks; its three failures passed after the narrow-screen fixes. Replace the new dice glyph with a platform-independent vector icon.
+- [ ] Complete the full browser suite and required PR checks on the final commit, merge PR #100 into dev, deploy and verify the live tables.
+
+Craps is page-memory practice only. It does not write hands, wagers or statistics
+to accounts. Proposition, hardway, buy and hop bets are outside this version.
+
+
+## Craps betting and viewport refinement (2026-12-06)
+
+- [x] Implement adjustable chip drops, remembered line-wager recommendations, and Buy bets on all six numbers with Buy 4/10 as the default.
+- [x] Implement win-only 5% Buy commission, rounded up to $1 chips with a $1 minimum, and document the chosen table rule.
+- [x] Replace the tall playing page with a viewport-aware table and a details/settings dialog, including compact phone portrait and landscape arrangements.
+- [x] Validate locally with Node 24: 19 Craps rules tests (including 1,000 seeded mixed rounds), the blackjack simulation, and 372 desktop/mobile browser scenarios across two batches. The mobile navigation scenario was updated for the details panel and passed on both projects when rerun. Layout checks cover 14 desktop/phone portrait/landscape sizes; live-bet previews were visually inspected.
+- [x] Obtain user approval of the completed refinement and staging deployment (2026-12-06).
+- [x] Obtain approval for the blocking PostgreSQL/Caddy package patches: upgrade existing BusyBox and OpenSSL packages within the current Alpine release. PR scans reported seven High findings in each image; no database schema or application-rule changes are required.
+- [x] Merge PR #101 into dev as 367cce5 and deploy staging through successful CI run 47647470525 (2026-12-06). Both PR container scans passed after the approved package patches; both PR and release runs passed all 372 browser checks. Live HTTPS/API/database health, approved asset hashes, desktop mouse and mobile touch drops, automatic units, Buy mode, undo, bankroll accounting and portrait/landscape viewport checks passed. Practice checks made no account/gameplay API writes.
+
+
+## Craps roll-result popup (2026-12-07)
+
+- [x] Obtain approval for a prominent per-roll popup matching the other casino games: signed aggregate win/loss, neutral/unresolved results, dice and point information, five-second fade and click-through controls.
+- [x] Implement the popup over the betting layout, leaving dice and primary controls visible and preserving the accessible status summary.
+- [x] Pass all 96 Craps/blackjack-table desktop/mobile browser regressions, including mixed net results, Buy commission, five-second expiry, accessible summary/focus, immediate reroll, click-through betting and 14 viewport sizes. Confirm full-opacity fade-in in 16 result-state checks and inspect win/loss/neutral previews at 1366×768, 375×812, 320×568 and 667×375.
+- [x] Obtain approval of the completed popup and its staging deployment (2026-12-07).
+- [ ] Publish the popup through a pull request into dev, pass required checks, deploy staging and verify the live popup.
