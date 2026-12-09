@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { POINTS, createGame, totalStake, betRules, placeBet, removeBet, resolveRoll, recommendedAmount, buyCommission } from "../craps-engine.js";
+import { POINTS, createGame, totalStake, betRules, placeBet, removeBet, moveBet, removeAllBets, resolveRoll, recommendedAmount, buyCommission } from "../craps-engine.js";
 
 const dice = total => total <= 7 ? [1, total - 1] : [6, total - 6];
 const roll = (state, total) => resolveRoll(state, dice(total));
@@ -85,6 +85,90 @@ test("contract prerequisites and removal permissions are enforced", () => {
     assert.throws(() => placeBet(state, "dontCome:6", 100), /Traveled/);
     state = placeBet(state, "dontComeOdds:6", 600);
     assert.equal(totalStake(state) - totalStake(removeBet(state, "dontCome:6")), 1600);
+});
+
+test("Place and Buy relocation preserves the entire stake, bankroll and working defaults", () => {
+    for (const kind of ["place", "buy"]) for (const from of POINTS) for (const to of POINTS) {
+        if (from === to) continue;
+        for (const point of [null, from]) {
+            // $30 is valid on every destination, even with no available chips.
+            const start = point === null ? createGame(3000) : roll(createGame(3000), point);
+            const source = `${kind}:${from}`, target = `${kind}:${to}`;
+            const state = placeBet(start, source, 3000), snapshot = structuredClone(state);
+            const next = moveBet(state, source, target);
+            assert.deepEqual(next.bets, { [target]: 3000 });
+            assert.equal(next.bankroll, 0);
+            assert.equal(wealth(next), wealth(state));
+            assert.equal(next.baseBet, state.baseBet);
+            assert.equal(next.point, state.point);
+            assert.equal(next.rollCount, state.rollCount);
+            assert.equal(betRules(next, target).working, point !== null);
+            assert.deepEqual(state, snapshot);
+        }
+    }
+});
+
+test("invalid moves cannot resize stakes, overwrite covered numbers or move contracts", () => {
+    for (const [fromKey, toKey, entries, error] of [
+        ["place:5", "place:6", [["place:5", 500]], /increments/],
+        ["buy:4", "buy:5", [["buy:4", 500]], /increments/],
+        ["buy:4", "place:5", [["buy:4", 500]], /same bet type/],
+        ["place:5", "place:5", [["place:5", 500]], /different number/],
+        ["place:5", "place:9", [["place:5", 500], ["place:9", 500]], /uncovered/],
+        ["place:5", "place:9", [["place:5", 500], ["buy:9", 1000]], /uncovered/],
+        ["buy:4", "buy:10", [], /no stake/],
+        ["pass", "place:5", [["pass", 500]], /Place or Buy/],
+        ["place:5", "pass", [["place:5", 500]], /same bet type/],
+        ["place:5", "place:7", [["place:5", 500]], /supported craps bet/],
+    ]) {
+        const state = add(createGame(), entries), snapshot = structuredClone(state);
+        assert.throws(() => moveBet(state, fromKey, toKey), error);
+        assert.deepEqual(state, snapshot);
+    }
+    const state = roll(placeBet(atPoint(4), "come", 500), 6), snapshot = structuredClone(state);
+    assert.throws(() => moveBet(state, "come:6", "come:8"), /Place or Buy/);
+    assert.deepEqual(state, snapshot);
+});
+
+test("take down all refunds removable flats and odds once while locked Pass/Come contracts remain", () => {
+    let state = roll(add(createGame(), [["pass", 1000], ["dontPass", 1000]]), 4);
+    state = add(state, [["passOdds", 1000], ["dontPassOdds", 600], ["come", 1000], ["dontCome", 1000]]);
+    state = roll(state, 6);
+    state = add(state, [["comeOdds:6", 1000], ["dontComeOdds:6", 600], ["come", 500], ["dontCome", 500], ["field", 500], ["place:8", 600], ["buy:10", 500]]);
+    const snapshot = structuredClone(state), available = state.bankroll;
+    const next = removeAllBets(state);
+    assert.deepEqual(next.bets, { pass: 1000, "come:6": 1000 });
+    assert.equal(next.bankroll, available + totalStake(state) - 2000);
+    assert.equal(wealth(next), wealth(state));
+    assert.equal(next.point, 4);
+    assert.equal(next.baseBet, state.baseBet);
+    assert.equal(next.rollCount, state.rollCount);
+    assert.deepEqual(state, snapshot);
+    assert.equal(removeAllBets(next), next);
+
+    // Associated odds can precede the removable Don't contract in the object.
+    const reordered = { ...state, bets: Object.fromEntries(Object.entries(state.bets).reverse()) };
+    const reversed = removeAllBets(reordered);
+    assert.deepEqual(reversed.bets, { "come:6": 1000, pass: 1000 });
+    assert.equal(reversed.bankroll, next.bankroll);
+});
+
+test("take down all can clear a fresh table and return OFF bets without disturbing working Come contracts", () => {
+    const fresh = add(createGame(), [["pass", 500], ["dontPass", 500], ["field", 500], ["place:6", 600], ["buy:4", 500]]);
+    const cleared = removeAllBets(fresh);
+    assert.deepEqual(cleared.bets, {});
+    assert.equal(cleared.bankroll, 100000);
+    assert.equal(cleared.baseBet, fresh.baseBet);
+    assert.equal(removeAllBets(createGame()).bankroll, 100000);
+
+    let state = roll(placeBet(atPoint(4), "come", 500), 6);
+    state = add(state, [["comeOdds:6", 500], ["place:8", 600], ["buy:10", 500]]);
+    state = roll(state, 4);
+    const next = removeAllBets(state);
+    assert.equal(next.point, null);
+    assert.deepEqual(next.bets, { "come:6": 500 });
+    assert.equal(betRules(next, "come:6").working, true);
+    assert.equal(wealth(next), wealth(state));
 });
 
 test("waiting Come and Don't Come use their own next roll, including bar 12", () => {

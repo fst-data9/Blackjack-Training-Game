@@ -94,9 +94,12 @@ Open **Casino Games → Craps**, or `/casino-games/craps`, for a matching felt t
 with animated dice, an ON/OFF point puck, chip placement and roll explanations.
 Play Pass/Don't Pass, Come/Don't Come, their true odds, Place or Buy numbers, or Field.
 Click a chip then a spot, drag a chip, or use the labelled wager controls.
-Double-click/tap doubles an existing spot. Undo and Clear operate between rolls;
-established Pass/Come contracts cannot be removed. Betting locks while dice are
-out, and Undo cannot reverse a roll. Rolls can also be watched without a wager.
+Double-click/tap doubles an existing spot. Drag a placed chip off the betting
+layout to return that whole bet, or use the Take down menu for the selected bet
+or all removable bets. Undo restores each chip change, including taking down all
+bets in one action. Established Pass/Come contracts cannot be removed. Betting
+locks while dice are out, and Undo cannot reverse a roll. Rolls can also be
+watched without a wager.
 
 This table uses bar 12 for Don't bets, double Field payouts on 2 and 12,
 3×/4×/5× taking odds and a 6× flat-stake limit for lay odds. Place 6/8 require
@@ -119,9 +122,11 @@ Existing wagers do not resize when the base changes. Undo also restores the base
 
 The playing view measures the browser's available width/height and responds to
 resizing, mobile browser chrome and orientation changes without scrolling the
-page during rolls. Rules, history, settings and compact-screen site navigation
-open in Table details. On short landscape screens, the custom betting editor
-also moves into that panel; chips, numbers, line bets, Undo, Clear and Roll stay
+page during rolls. Rules, settings and compact-screen site navigation
+open in Table details. Recent rolls sit directly below the table as miniature
+two-die faces, newest first, with roll and net-result descriptions. On short
+landscape screens, the custom betting editor also moves into that panel;
+chips, numbers, line bets, Undo, Clear and Roll stay
 on the table. Traveled contracts are marked C/DC over their number, listed in
 Table details, and selected (including attached odds) through the betting editor.
 
@@ -132,6 +137,14 @@ The dice total and point/seven-out call remain visible. The popup fades after
 five seconds, clears on the next roll/reset and lets clicks pass through;
 it never moves focus or scrolls the page. Its summary remains in the status
 region and Table details after fading.
+
+When a come-out establishes a point already covered by an OFF Place/Buy bet,
+a small Bet options prompt offers to move that stake to an uncovered number,
+take it down or keep it. Moving preserves the bet type and full stake; only
+destinations that accept its legal payout increment are offered. It never moves
+chips automatically. The point popup also explains that Pass wins by rolling
+the point again before a 7. Field labels show this table's double payout on both
+2 and 12.
 
 Rules references are linked in the game: [MGM's guide](https://www.mgmresorts.com/en/gamesense/guide-to-craps.html),
 [BCLC's rules](https://www.casinosbc.com/content/dam/casinosbc/about-games/how-to-play/craps/Rules-For-Play-Craps.pdf)

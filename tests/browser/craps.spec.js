@@ -228,14 +228,16 @@ test("established Pass stays locked while removable Don't Pass returns attached 
     await add(page, "passOdds", 50);
     await add(page, "dontPassOdds", 60);
     await select(page, "pass");
-    await expect(page.locator("#crapsRemove")).toBeDisabled();
+    await expect(page.locator("#crapsRemoveSelected")).toBeDisabled();
     await expect(page.locator("#crapsAdd")).toBeDisabled();
     await select(page, "dontPass");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     await balances(page, 1000, 940, 60);
     expect((await state(page)).bets).toEqual({ pass: 1000, passOdds: 5000 });
     await select(page, "passOdds");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     await balances(page, 1000, 990, 10);
 });
 
@@ -248,13 +250,15 @@ test("travelled Come stays locked while its odds and Don't Come contracts can co
     await add(page, "comeOdds:5", 40);
     await add(page, "dontComeOdds:5", 60);
     await select(page, "come:5");
-    await expect(page.locator("#crapsRemove")).toBeDisabled();
+    await expect(page.locator("#crapsRemoveSelected")).toBeDisabled();
     await select(page, "dontCome:5");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     expect((await state(page)).bets["dontComeOdds:5"]).toBeUndefined();
     await balances(page, 1000, 940, 60);
     await select(page, "comeOdds:5");
     await page.locator("#crapsRemove").click();
+    await page.locator("#crapsRemoveSelected").click();
     await balances(page, 1000, 980, 20);
     await expect(page.locator("#crapsClear")).toBeDisabled();
     expect((await state(page)).bets).toEqual({ pass: 1000, "come:5": 1000 });
@@ -663,17 +667,27 @@ test('roll popup stays centred on the layout and clear of dice and primary contr
     for (const [width, height] of [[1366, 768], [1024, 768], [768, 768], [1280, 600], [1280, 900], [1920, 1080], [768, 1024], [375, 812], [390, 844], [320, 740], [375, 667], [320, 568], [844, 390], [667, 375]]) {
         await page.setViewportSize({ width, height });
         await expect(page.locator('#crapsOutcome')).toBeVisible();
-        const popup = await page.locator('#crapsOutcome').boundingBox(), layout = await page.locator('.craps-layout').boundingBox();
-        expect(popup.x).toBeGreaterThanOrEqual(layout.x);
-        expect(popup.y).toBeGreaterThanOrEqual(layout.y);
-        expect(popup.x + popup.width).toBeLessThanOrEqual(layout.x + layout.width);
-        expect(popup.y + popup.height).toBeLessThanOrEqual(layout.y + layout.height);
-        expect(Math.abs(popup.x + popup.width / 2 - (layout.x + layout.width / 2))).toBeLessThan(1);
-        expect(Math.abs(popup.y + popup.height / 2 - (layout.y + layout.height / 2))).toBeLessThan(1);
-        for (const id of ['crapsDie1', 'crapsDie2', 'crapsRoll', 'crapsAuto']) {
-            const box = await page.locator(`#${id}`).boundingBox();
-            expect(popup.x + popup.width <= box.x || popup.x >= box.x + box.width || popup.y + popup.height <= box.y || popup.y >= box.y + box.height).toBe(true);
-        }
+        // Resize observers can apply the compact layout between browser calls.
+        // Measure every element in the same frame and allow the resize to settle.
+        await expect(async () => {
+            const { popup, layout, controls } = await page.evaluate(() => {
+                const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+                return {
+                    popup: rect('#crapsOutcome'),
+                    layout: rect('.craps-layout'),
+                    controls: ['#crapsDie1', '#crapsDie2', '#crapsRoll', '#crapsAuto'].map(rect),
+                };
+            });
+            expect(popup.left).toBeGreaterThanOrEqual(layout.left);
+            expect(popup.top).toBeGreaterThanOrEqual(layout.top);
+            expect(popup.right).toBeLessThanOrEqual(layout.right);
+            expect(popup.bottom).toBeLessThanOrEqual(layout.bottom);
+            expect(Math.abs(popup.left + popup.width / 2 - (layout.left + layout.width / 2))).toBeLessThan(1);
+            expect(Math.abs(popup.top + popup.height / 2 - (layout.top + layout.height / 2))).toBeLessThan(1);
+            for (const box of controls) {
+                expect(popup.right <= box.left || popup.left >= box.right || popup.bottom <= box.top || popup.top >= box.bottom).toBe(true);
+            }
+        }, `Popup geometry at ${width}×${height}`).toPass({ timeout: 3000 });
         await expectTableWithinViewport(page);
     }
 });
