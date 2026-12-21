@@ -1,4 +1,4 @@
-FROM docker.io/library/golang:1.27.4-alpine AS caddy-build
+FROM docker.io/library/golang:1.27.5-alpine AS caddy-build
 
 # CVE-2026-78661: keep x/net on the patched v0.62.0 release.
 # CVE-2026-116587: v3 has no tagged fix yet; pin the upstream security
